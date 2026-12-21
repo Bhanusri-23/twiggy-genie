@@ -1,0 +1,372 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f7f8fc;
+  color: #252638;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.app-container {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 300px;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+
+.sidebar {
+  background: #ffffff;
+  padding: 25px 18px;
+  border-right: 1px solid #eeeef3;
+  position: relative;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 35px;
+}
+
+.brand-icon {
+  font-size: 30px;
+}
+
+.brand h2 {
+  font-size: 19px;
+  color: #ef7044;
+}
+
+.new-chat {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 10px;
+  background: #f16e43;
+  color: white;
+  font-weight: bold;
+  margin-bottom: 35px;
+}
+
+.sidebar-heading {
+  font-size: 11px;
+  color: #999;
+  margin-bottom: 15px;
+  letter-spacing: 1px;
+}
+
+.side-link {
+  padding: 14px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  color: #626477;
+  font-size: 14px;
+}
+
+.side-link.active {
+  background: #fff0e9;
+  color: #ed7046;
+  font-weight: bold;
+}
+
+.profile {
+  position: absolute;
+  bottom: 25px;
+  left: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: #ffe1d4;
+  border-radius: 50%;
+  color: #e96d43;
+  font-weight: bold;
+}
+
+.profile strong,
+.profile small {
+  display: block;
+  font-size: 13px;
+}
+
+.profile small {
+  color: #999;
+  margin-top: 4px;
+}
+
+/* Main chat */
+
+.main-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #fafafd;
+}
+
+.topbar {
+  height: 75px;
+  background: white;
+  border-bottom: 1px solid #eeeef3;
+  padding: 15px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topbar h3 {
+  font-size: 17px;
+  margin-bottom: 5px;
+}
+
+.online {
+  color: #25a66a;
+  font-size: 12px;
+}
+
+.topbar-right {
+  color: #777;
+  font-size: 14px;
+}
+
+.chat-area {
+  flex: 1;
+  padding: 35px 25px;
+  overflow-y: auto;
+}
+
+.welcome {
+  max-width: 650px;
+  margin: 70px auto;
+  text-align: center;
+}
+
+.welcome-icon {
+  font-size: 65px;
+  margin-bottom: 20px;
+}
+
+.welcome h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin-bottom: 15px;
+}
+
+.welcome p {
+  color: #858595;
+  line-height: 1.7;
+  margin-bottom: 30px;
+}
+
+.suggestions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.suggestions button {
+  background: white;
+  border: 1px solid #e8e8ef;
+  padding: 13px 16px;
+  border-radius: 10px;
+  color: #55566a;
+}
+
+.suggestions button:hover {
+  border-color: #ef7044;
+  color: #ef7044;
+}
+
+.messages {
+  max-width: 750px;
+  margin: auto;
+}
+
+.message {
+  max-width: 80%;
+  padding: 15px 18px;
+  border-radius: 13px;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.message.user {
+  background: #ef7044;
+  color: white;
+  margin-left: auto;
+}
+
+.message.bot {
+  background: white;
+  border: 1px solid #eeeef3;
+}
+
+/* Input */
+
+.chat-input-area {
+  padding: 15px 25px 20px;
+  text-align: center;
+}
+
+.chat-input-area form {
+  display: flex;
+  max-width: 750px;
+  margin: auto;
+  padding: 7px;
+  border: 1px solid #e6e6ed;
+  border-radius: 12px;
+  background: white;
+}
+
+.chat-input-area input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 12px;
+  font-size: 14px;
+}
+
+.chat-input-area button {
+  width: 45px;
+  border: none;
+  background: #ef7044;
+  color: white;
+  border-radius: 9px;
+  font-size: 20px;
+}
+
+.chat-input-area small {
+  display: block;
+  color: #aaa;
+  font-size: 11px;
+  margin-top: 10px;
+}
+
+/* Cart */
+
+.cart-panel {
+  background: white;
+  border-left: 1px solid #eeeef3;
+  padding: 30px 20px;
+}
+
+.cart-panel h2 {
+  font-size: 20px;
+}
+
+.cart-subtitle {
+  font-size: 13px;
+  color: #999;
+  margin-top: 8px;
+  margin-bottom: 30px;
+}
+
+.cart-item {
+  display: flex;
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid #eeeef3;
+}
+
+.food-icon {
+  width: 55px;
+  height: 55px;
+  display: grid;
+  place-items: center;
+  background: #fff1e9;
+  border-radius: 10px;
+  font-size: 27px;
+}
+
+.food-details {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.food-details small {
+  color: #999;
+}
+
+.food-details b {
+  color: #ef7044;
+}
+
+.cart-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 30px;
+  padding: 15px 0;
+  border-top: 1px solid #eeeef3;
+  font-size: 14px;
+}
+
+.cart-total strong {
+  color: #ef7044;
+  font-size: 19px;
+}
+
+.checkout-button {
+  width: 100%;
+  padding: 14px;
+  background: #ef7044;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-weight: bold;
+  margin-top: 15px;
+}
+
+.secure-note {
+  margin-top: 20px;
+  text-align: center;
+  color: #999;
+  font-size: 12px;
+}
+
+@media (max-width: 950px) {
+  .app-container {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+
+  .cart-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-container {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .welcome {
+    margin: 45px auto;
+  }
+
+  .welcome h1 {
+    font-size: 23px;
+  }
+}

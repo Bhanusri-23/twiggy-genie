@@ -1,0 +1,32 @@
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+
+# Frontend
+node_modules/
+dist/
+
+# Database
+*.db
+*.sqlite3
+
+# Logs
+*.log
+mcp-error.txt
+mcp-output.txt
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store

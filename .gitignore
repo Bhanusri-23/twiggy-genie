@@ -1,0 +1,16 @@
+﻿venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+node_modules/
+dist/
+*.db
+*.sqlite3
+*.log
+mcp-error.txt
+mcp-output.txt
+.vscode/
+.idea/
