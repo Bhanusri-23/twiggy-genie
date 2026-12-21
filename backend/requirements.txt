@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+python-dotenv
+PyJWT
+pwdlib[argon2]
+python-multipart
+email-validator
+mcp==1.30.0
+google-genai
+httpx
+sse-starlette
