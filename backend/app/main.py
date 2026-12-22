@@ -83,6 +83,9 @@ app.add_middleware(
         "http://127.0.0.1:5173",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
+
+        # Deployed frontend
+        "https://twiggy-genie-frontend-s057.onrender.com",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -131,7 +134,7 @@ def api_info():
     }
 
 
-# Serve React frontend only when its build folder exists
+# Serve React frontend only when build folder exists
 BASE_DIR = Path(__file__).resolve().parents[2]
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 
