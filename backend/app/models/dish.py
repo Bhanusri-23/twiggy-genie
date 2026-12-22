@@ -16,3 +16,4 @@ class Dish(Base):
     allergens = Column(String(250), default="")
     preparation_time = Column(Integer, default=15)
     is_available = Column(Boolean, default=True)
+    image_url = Column(String(500), nullable=True)

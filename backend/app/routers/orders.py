@@ -45,7 +45,6 @@ def preview_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     cart = db.query(Cart).filter(
         Cart.user_id == current_user.id
     ).first()
@@ -79,7 +78,6 @@ def preview_order(
     }
 
     for item in items:
-
         dish = db.query(Dish).filter(
             Dish.id == item.dish_id
         ).first()
@@ -154,7 +152,6 @@ def place_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     confirmation = db.query(OrderConfirmation).filter(
         OrderConfirmation.confirmation_id == data.confirmation_id,
         OrderConfirmation.user_id == current_user.id,
@@ -223,7 +220,6 @@ def place_order(
     }
 
     for item in items:
-
         dish = db.query(Dish).filter(
             Dish.id == item.dish_id
         ).first()
@@ -252,7 +248,6 @@ def place_order(
                 f"{dish.name} contains an allergen in your profile"
             )
 
-    # Create order with simulated delivery partner
     order = Order(
         user_id=current_user.id,
         restaurant_id=cart.restaurant_id,
@@ -292,7 +287,45 @@ def place_order(
 
 
 # --------------------------------
-# 3. TRACK ORDER
+# 3. GET MY ORDERS
+# --------------------------------
+
+@router.get("/")
+def get_my_orders(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    orders = db.query(Order).filter(
+        Order.user_id == current_user.id
+    ).order_by(
+        Order.id.desc()
+    ).all()
+
+    result = []
+
+    for order in orders:
+        restaurant = db.query(Restaurant).filter(
+            Restaurant.id == order.restaurant_id
+        ).first()
+
+        result.append({
+            "order_id": order.id,
+            "restaurant_id": order.restaurant_id,
+            "restaurant": restaurant.name if restaurant else "Restaurant",
+            "total_price": order.total_price,
+            "status": order.status,
+            "delivery_partner": {
+                "name": order.delivery_boy_name,
+                "phone": order.delivery_boy_phone
+            },
+            "tracking_mode": order.tracking_mode
+        })
+
+    return result
+
+
+# --------------------------------
+# 4. TRACK ORDER
 # --------------------------------
 
 @router.get("/{order_id}")
@@ -301,7 +334,6 @@ def track_order(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     order = db.query(Order).filter(
         Order.id == order_id,
         Order.user_id == current_user.id
@@ -329,7 +361,7 @@ def track_order(
 
 
 # --------------------------------
-# 4. ADVANCE DELIVERY STATUS
+# 5. ADVANCE DELIVERY STATUS
 # --------------------------------
 
 @router.put("/{order_id}/advance")
@@ -338,7 +370,6 @@ def advance_order_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     order = db.query(Order).filter(
         Order.id == order_id,
         Order.user_id == current_user.id
@@ -361,7 +392,6 @@ def advance_order_status(
 
     order.status = ORDER_STATUSES[current_index + 1]
 
-    # Simulated rider coordinates
     demo_locations = {
         "PLACED": (13.0827, 80.2707),
         "ACCEPTED": (13.0810, 80.2680),

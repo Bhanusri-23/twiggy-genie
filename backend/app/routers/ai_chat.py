@@ -1,6 +1,7 @@
 
 import os
 import asyncio
+import time
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException, Depends
@@ -35,11 +36,37 @@ class ChatRequest(BaseModel):
     message: str
 
 
+def build_metrics(
+    start_time,
+    tool_calls,
+    tool_names,
+    tool_errors,
+    constraint_rejections
+):
+    return {
+        "tool_calls": tool_calls,
+        "tool_names": tool_names,
+        "tool_errors": tool_errors,
+        "constraint_rejections": constraint_rejections,
+        "latency_ms": round(
+            (time.perf_counter() - start_time) * 1000,
+            2
+        )
+    }
+
+
 @router.post("/chat")
 async def chat(
     request: ChatRequest,
     current_user: User = Depends(get_current_user)
 ):
+
+    start_time = time.perf_counter()
+
+    tool_call_count = 0
+    tool_names = []
+    tool_errors = 0
+    constraint_rejections = 0
 
     if not request.message.strip():
         raise HTTPException(
@@ -109,7 +136,16 @@ async def chat(
                     )
 
                     if not response.candidates:
-                        return {"reply": "Sorry, no response received."}
+                        return {
+                            "reply": "Sorry, no response received.",
+                            "metrics": build_metrics(
+                                start_time,
+                                tool_call_count,
+                                tool_names,
+                                tool_errors,
+                                constraint_rejections
+                            )
+                        }
 
                     model_content = response.candidates[0].content
                     contents.append(model_content)
@@ -122,7 +158,14 @@ async def chat(
 
                     if not function_calls:
                         return {
-                            "reply": response.text or "No response received."
+                            "reply": response.text or "No response received.",
+                            "metrics": build_metrics(
+                                start_time,
+                                tool_call_count,
+                                tool_names,
+                                tool_errors,
+                                constraint_rejections
+                            )
                         }
 
                     for function_call in function_calls:
@@ -139,26 +182,56 @@ async def chat(
                         )
 
                         if not tool_info:
+                            tool_errors += 1
                             continue
 
                         properties = tool_info.inputSchema.get(
                             "properties", {}
                         )
 
+                        # Always override model-supplied user ID
                         if "user_id" in properties:
                             arguments["user_id"] = user_id
+
+                        tool_call_count += 1
+                        tool_names.append(tool_name)
 
                         tool_result = await session.call_tool(
                             tool_name,
                             arguments=arguments
                         )
 
+                        result_text = [
+                            item.text if hasattr(item, "text")
+                            else str(item)
+                            for item in tool_result.content
+                        ]
+
+                        combined_text = " ".join(
+                            result_text
+                        ).lower()
+
+                        # Count tool errors and rejected constraints
+                        if tool_result.isError or (
+                            "error" in combined_text
+                            and (
+                                "allergen" in combined_text
+                                or "diet restriction" in combined_text
+                                or "not found" in combined_text
+                                or "failed" in combined_text
+                            )
+                        ):
+                            tool_errors += 1
+
+                        if (
+                            "allergen restriction" in combined_text
+                            or "diet restriction" in combined_text
+                            or "allergen violation" in combined_text
+                        ):
+                            constraint_rejections += 1
+
                         result_data = {
-                            "result": [
-                                item.text if hasattr(item, "text")
-                                else str(item)
-                                for item in tool_result.content
-                            ],
+                            "result": result_text,
                             "is_error": tool_result.isError
                         }
 
@@ -174,7 +247,16 @@ async def chat(
                             )
                         )
 
-                return {"reply": "Maximum tool-call limit reached."}
+                return {
+                    "reply": "Maximum tool-call limit reached.",
+                    "metrics": build_metrics(
+                        start_time,
+                        tool_call_count,
+                        tool_names,
+                        tool_errors,
+                        constraint_rejections
+                    )
+                }
 
     except Exception as error:
         raise HTTPException(

@@ -24,6 +24,7 @@ class DishCreate(BaseModel):
     allergens: str = ""
     preparation_time: int = 15
     is_available: bool = True
+    image_url: Optional[str] = None
 
 
 @router.post("/")
@@ -50,7 +51,8 @@ def create_dish(
     return {
         "message": "Dish created successfully",
         "dish_id": dish.id,
-        "name": dish.name
+        "name": dish.name,
+        "image_url": dish.image_url
     }
 
 
@@ -61,7 +63,7 @@ def get_dishes(
 ):
     query = db.query(Dish)
 
-    if restaurant_id:
+    if restaurant_id is not None:
         query = query.filter(
             Dish.restaurant_id == restaurant_id
         )

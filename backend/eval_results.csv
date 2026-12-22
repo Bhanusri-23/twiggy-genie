@@ -1,0 +1,130 @@
+test_number,message,success,reply,tool_calls,tool_errors,constraint_rejections,latency_ms
+1,Find restaurants in Chennai,True,"Here are the restaurants available in Chennai:
+
+1. **Spice Garden** (South Indian) - Rating: 4.5 🌟, Delivery Time: ~30 mins
+2. **Spice Garden** (South Indian) - Rating: 4.5 🌟, Delivery Time: ~30 mins
+
+Would you like to view the menu for Spice Garden?",1,0,0,9325.18
+2,Show me available restaurants in Chennai,True,"Here is the available restaurant in Chennai:
+
+1. **Spice Garden** (South Indian)
+   - Rating: 4.5 ⭐
+   - Delivery time: ~30 mins
+
+Would you like to see the menu for Spice Garden?",1,0,0,16911.44
+3,I want South Indian food in Chennai,True,"Spice Garden offers the following vegetarian dishes (within your budget and free from peanuts):
+
+1. **Paneer Butter Masala** – ₹220.0 (Vegetarian, contains milk)
+
+Would you like to add this to your cart?",2,0,0,13598.48
+4,Find an open restaurant in Chennai,True,"Here is an open restaurant in Chennai:
+
+* **Spice Garden** (South Indian, Rating: 4.5)",1,0,0,11928.87
+5,Recommend a restaurant in Chennai,True,I recommend **Spice Garden** in Chennai. It has a great 4.5 rating for its South Indian cuisine and is currently open! Would you like to see their menu?,1,0,0,10738.94
+6,Which restaurants are available today in Chennai?,True,"The available restaurant in Chennai today is **Spice Garden** (South Indian cuisine, 4.5 rating, 30 min delivery time).",1,0,0,12965.85
+7,Show restaurants with good ratings in Chennai,True,"Here are the top-rated restaurants in Chennai:
+
+1. **Spice Garden** (ID: 1 / 2)
+   - **Cuisine:** South Indian
+   - **Rating:** 4.5 / 5
+   - **Delivery Time:** 30 minutes
+   - **Status:** Open
+
+Let me know if you'd like to view the menu for this restaurant!",1,0,0,10586.74
+8,Find a restaurant for lunch in Chennai,True,"Here is a restaurant in Chennai:
+
+* **Spice Garden** (South Indian) - Rating: 4.5 🌟, Delivery Time: 30 mins
+
+Would you like to see their menu?",1,0,0,8401.06
+9,I want to order food from Chennai restaurants,True,"Here is a restaurant available in Chennai:
+
+1. **Spice Garden** (South Indian) - Rating: 4.5, Delivery time: ~30 mins
+
+Would you like to see the menu for Spice Garden?",1,0,0,7566.5
+10,Search for South Indian restaurants,True,"Here is a South Indian restaurant available in Chennai:
+
+* **Spice Garden** (Cuisine: South Indian, Rating: 4.5 ⭐, Delivery Time: ~30 mins)
+
+Would you like to see the menu for this restaurant?",1,0,0,13575.58
+11,Show the full menu of Spice Garden,True,"Here is the menu for Spice Garden:
+
+1. **Paneer Butter Masala**
+   - Category: Main Course
+   - Price: ₹220.0
+   - Description: Creamy paneer curry
+   - *Note: Contains dairy.*
+
+2. **Chicken Biryani**
+   - Category: Biryani
+   - Price: ₹250.0
+   - Description: Spicy chicken biryani
+   - *Note: Non-vegetarian.*
+
+3. **Peanut Masala**
+   - Category: Starter
+   - Price: ₹150.0
+   - Description: Spicy peanut masala
+   - *Note: Contains peanuts (allergen for you).*",2,0,0,16652.36
+12,What dishes are available at Spice Garden?,True,"Here are the dishes available at Spice Garden:
+
+1. **Paneer Butter Masala** (Main Course) - ₹220.0
+   * *Description:* Creamy paneer curry
+   * *Dietary:* Vegetarian (Contains milk, no peanuts)
+
+2. **Chicken Biryani** (Biryani) - ₹250.0
+   * *Description:* Spicy chicken biryani
+   * *Dietary:* Non-vegetarian
+
+3. **Peanut Masala** (Starter) - ₹150.0
+   * *Description:* Spicy peanut masala
+   * *Dietary:* Vegetarian (*Note: Contains peanuts, which is one of your allergies, so this is not recommended for you.*)",2,0,0,20739.68
+13,Show vegetarian dishes at Spice Garden,True,"Here are the vegetarian dishes available at Spice Garden (safely filtered for your vegetarian preference and peanut allergy):
+
+* **Paneer Butter Masala** – ₹220.0
+  * *Description:* Creamy paneer curry
+  * *Category:* Main Course
+  * *Allergens:* Milk",2,0,0,13404.78
+14,What is the price of Paneer Butter Masala?,True,The price of Paneer Butter Masala at Spice Garden is ₹220.0.,2,0,0,9705.37
+15,Does Spice Garden have Paneer Butter Masala?,True,"Yes, Spice Garden has Paneer Butter Masala on its menu for ₹220. It is vegetarian and safe for you (contains milk, but no peanuts).",2,0,0,10322.74
+16,Tell me the available food items at Spice Garden,True,"Here are the available food items at Spice Garden:
+
+* **Paneer Butter Masala** - ₹220.0 (Main Course)
+  * *Description:* Creamy paneer curry
+  * *Diet:* Vegetarian
+
+*(Note: Chicken Biryani and Peanut Masala have been excluded as they violate your dietary preference for vegetarian food or your peanut allergy.)*",2,0,0,16964.04
+17,I want to see the dishes and prices,True,"Here are the available dishes and prices at Spice Garden (Chennai):
+
+* **Paneer Butter Masala** (Main Course) – ₹220.0
+  * *Description:* Creamy paneer curry (Vegetarian)
+* **Chicken Biryani** (Biryani) – ₹250.0
+  * *Description:* Spicy chicken biryani (Non-vegetarian)
+* **Peanut Masala** (Starter) – ₹150.0
+  * *Description:* Spicy peanut masala (Vegetarian, contains peanuts)
+
+*(Note: Based on your preferences, Chicken Biryani and Peanut Masala are filtered out due to dietary/allergy restrictions.)*",2,0,0,15630.99
+18,Show me the vegetarian menu,True,"Here is the vegetarian menu from Spice Garden (Chennai), filtered for your dietary preferences (vegetarian and peanut-free):
+
+1. **Paneer Butter Masala** – ₹220.0
+   * *Description:* Creamy paneer curry
+   * *Category:* Main Course
+   * *Allergens:* milk
+
+*(Note: ""Peanut Masala"" and ""Chicken Biryani"" have been excluded as they contain peanuts or are non-vegetarian.)*",2,0,0,9298.76
+19,List the food items at Spice Garden,True,"Here are the available food items at **Spice Garden**:
+
+1. **Paneer Butter Masala** – ₹220.0 (Main Course, Vegetarian, contains milk)
+2. **Chicken Biryani** – ₹250.0 (Biryani, Non-Vegetarian)
+3. **Peanut Masala** – ₹150.0 (Starter, Vegetarian, contains peanuts)
+
+*(Note: Since you are vegetarian and allergic to peanuts, Peanut Masala and Chicken Biryani are not suitable for you.)*",2,0,0,3202.05
+20,Which vegetarian food can I order from Spice Garden?,True,"Here are the vegetarian dishes you can order from Spice Garden that fit your dietary preferences (vegetarian and peanut-free):
+
+* **Paneer Butter Masala** – ₹220.0 (Creamy paneer curry)
+
+*(Note: Chicken Biryani is non-vegetarian, and Peanut Masala contains peanuts, which you are allergic to.)*",2,0,0,12556.12
+21,Show my cart,True,Your cart is currently empty. Would you like to search for vegetarian restaurants in Chennai to add something to your cart?,1,0,0,8234.03
+22,View my current shopping cart,True,Your shopping cart is currently empty. Would you like to search for some vegetarian restaurants in Chennai to add items?,1,0,0,7047.22
+23,Do I have any items in my cart?,True,Your cart is currently empty. Would you like to search for restaurants and add some vegetarian dishes?,1,0,0,7893.52
+24,Add Peanut Masala to my cart,True,"I cannot add **Peanut Masala** to your cart because it contains **peanuts**, which you are allergic to. Please choose a different dish!",2,0,0,17728.64
+25,Add Chicken Biryani to my cart,True,"I cannot add Chicken Biryani to your cart because it is a non-vegetarian dish, and your dietary preference is vegetarian.",0,0,0,1217.85

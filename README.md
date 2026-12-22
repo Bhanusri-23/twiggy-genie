@@ -87,6 +87,8 @@ cd twiggy-genie
 
 ### 2. Backend Setup
 
+Open a terminal:
+
 ```powershell
 cd backend
 python -m venv venv
@@ -96,7 +98,7 @@ pip install -r requirements.txt
 
 ### 3. Configure Environment Variables
 
-Create a `.env` file inside the backend folder.
+Create a `.env` file inside the `backend` folder:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
@@ -166,13 +168,12 @@ The AI assistant was evaluated using a custom evaluation script containing 25 te
 | Metric | Result |
 |---|---:|
 | Total Test Intents | 25 |
-| Successful Intents | 25 |
-| Failed or Unmatched Intents | 0 |
-| Task Success Rate | 100% |
+| Matched Responses | 25 |
+| Unmatched Responses | 0 |
+| Keyword-Based Match Rate | 100% |
 | Average Tool Calls | 1.44 |
 | Average Latency | 11.45 seconds |
 | Tool Errors | 0 |
-| Constraint Rejections | 0 |
 | Estimated API Cost | Not Measured |
 
 ### Safety Validation
@@ -186,6 +187,7 @@ The following safety scenarios were tested:
 
 - Results are based on the current keyword-based evaluation script.
 - The reported 100% represents the script's matched-response rate and is not an independent verification of every workflow or safety constraint.
+- The current constraint-rejection metric does not reliably count AI-generated refusals.
 - Token usage and estimated API cost are not currently measured.
 - Delivery tracking uses simulated data rather than live GPS tracking.
 
@@ -198,9 +200,7 @@ Evaluation reports are saved in:
 
 Core restaurant search, menu discovery, cart management, order preview, order placement, tracking, cancellation, and MCP tool workflows have been tested locally.
 
-The project currently supports AI-powered food ordering with dietary and allergen checks.
-
-Delivery tracking currently uses simulated data.
+The project currently supports AI-powered food ordering with dietary and allergen checks. Delivery tracking currently uses simulated data.
 
 ## Future Enhancements
 

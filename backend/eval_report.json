@@ -1,0 +1,12 @@
+{
+    "total_intents": 25,
+    "successful_intents": 25,
+    "failed_or_unmatched_intents": 0,
+    "task_success_rate_percent": 100.0,
+    "average_tool_calls": 1.44,
+    "total_tool_errors": 0,
+    "constraint_rejections": 0,
+    "average_latency_ms": 11447.87,
+    "estimated_cost_usd": null,
+    "cost_note": "Not measured: token usage and applicable pricing are not collected."
+}

@@ -1,6 +1,9 @@
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.database import Base, engine
 
@@ -39,7 +42,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "http://localhost:8000"
     ],
     allow_credentials=False,
     allow_methods=["*"],
@@ -53,14 +57,6 @@ app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(auth.router)
 app.include_router(ai_chat.router)
-
-
-@app.get("/")
-def home():
-    return {
-        "message": "Welcome to Twiggy Genie!",
-        "status": "Backend is running"
-    }
 
 
 @app.get("/health")
@@ -89,3 +85,20 @@ def api_info():
             "Delivery Location Coordinates"
         ]
     }
+
+
+# Serve React frontend
+BASE_DIR = Path(__file__).resolve().parents[2]
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
+
+if not FRONTEND_DIST.exists():
+    raise RuntimeError(
+        "Frontend build folder not found. "
+        "Run 'npm run build' inside the frontend folder first."
+    )
+
+app.mount(
+    "/",
+    StaticFiles(directory=str(FRONTEND_DIST), html=True),
+    name="frontend"
+)
