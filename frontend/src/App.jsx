@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://twiggy-genie-api-4ppz.onrender.com";
 
 // Multiple image sources for automatic fallback
 const FOOD_IMAGES = {
