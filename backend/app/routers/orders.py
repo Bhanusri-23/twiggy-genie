@@ -256,7 +256,40 @@ def place_order(
     }
 
 
-# 3. TRACK ORDER
+# 3. GET MY ORDERS - NEW API
+@router.get("/")
+def get_my_orders(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    orders = (
+        db.query(Order)
+        .filter(Order.user_id == current_user.id)
+        .order_by(Order.id.desc())
+        .all()
+    )
+
+    result = []
+
+    for order in orders:
+        restaurant = db.query(Restaurant).filter(
+            Restaurant.id == order.restaurant_id
+        ).first()
+
+        result.append({
+            "order_id": order.id,
+            "restaurant": restaurant.name if restaurant else "Restaurant",
+            "restaurant_id": order.restaurant_id,
+            "total_price": order.total_price,
+            "status": order.status,
+            "tracking_mode": "SIMULATED",
+            "delivery_partner": None
+        })
+
+    return result
+
+
+# 4. TRACK ORDER
 @router.get("/{order_id}")
 def track_order(
     order_id: int,
@@ -271,15 +304,24 @@ def track_order(
     if not order:
         raise HTTPException(404, "Order not found")
 
+    restaurant = db.query(Restaurant).filter(
+        Restaurant.id == order.restaurant_id
+    ).first()
+
     return {
         "order_id": order.id,
         "restaurant_id": order.restaurant_id,
+        "restaurant": restaurant.name if restaurant else "Restaurant",
         "status": order.status,
-        "total_price": order.total_price
+        "total_price": order.total_price,
+        "tracking_mode": "SIMULATED",
+        "delivery_partner": None,
+        "location": None,
+        "all_statuses": ORDER_STATUSES
     }
 
 
-# 4. ORDER STATUS SIMULATOR
+# 5. ORDER STATUS SIMULATOR
 @router.put("/{order_id}/advance")
 def advance_order_status(
     order_id: int,
