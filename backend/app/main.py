@@ -4,23 +4,18 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
 from sqlalchemy import inspect, text
 
 from app.database import Base, engine
 
-# Import database models
-from app.models import (
-    Restaurant,
-    Dish,
-    Cart,
-    CartItem,
-    Order,
-    User,
-    OrderConfirmation
-)
+# Models
+from app.models.restaurant import Restaurant
+from app.models.dish import Dish
+from app.models.cart import Cart, CartItem
+from app.models.order import Order
+from app.models.user import User
 
-# Import API routers
+# Routers
 from app.routers import (
     restaurants,
     dishes,
@@ -28,7 +23,7 @@ from app.routers import (
     orders,
     auth,
     ai_chat,
-    gps
+    gps,
 )
 
 
@@ -36,58 +31,34 @@ from app.routers import (
 Base.metadata.create_all(bind=engine)
 
 
-# Safe database migration
+# Database migration
 def migrate_database():
-
     inspector = inspect(engine)
-    tables = inspector.get_table_names()
+
+    if "orders" not in inspector.get_table_names():
+        return
+
+    columns = [
+        column["name"]
+        for column in inspector.get_columns("orders")
+    ]
+
+    migration_columns = {
+        "delivery_partner_user_id": "INTEGER",
+        "delivery_latitude": "FLOAT",
+        "delivery_longitude": "FLOAT",
+        "location_updated_at": "DATETIME",
+        "tracking_mode": "VARCHAR(50)",
+    }
 
     with engine.begin() as connection:
-
-        # Users table migration
-        if "users" in tables:
-
-            user_columns = [
-                column["name"]
-                for column in inspector.get_columns("users")
-            ]
-
-            if "role" not in user_columns:
+        for column_name, column_type in migration_columns.items():
+            if column_name not in columns:
                 connection.execute(
                     text(
-                        "ALTER TABLE users "
-                        "ADD COLUMN role VARCHAR(30) "
-                        "NOT NULL DEFAULT 'customer'"
+                        f"ALTER TABLE orders "
+                        f"ADD COLUMN {column_name} {column_type}"
                     )
-                )
-                print("Migration: users.role added.")
-
-        # Orders table migration
-        if "orders" in tables:
-
-            order_columns = [
-                column["name"]
-                for column in inspector.get_columns("orders")
-            ]
-
-            if "location_updated_at" not in order_columns:
-                connection.execute(
-                    text(
-                        "ALTER TABLE orders "
-                        "ADD COLUMN location_updated_at DATETIME"
-                    )
-                )
-                print("Migration: location_updated_at added.")
-
-            if "delivery_partner_user_id" not in order_columns:
-                connection.execute(
-                    text(
-                        "ALTER TABLE orders "
-                        "ADD COLUMN delivery_partner_user_id INTEGER"
-                    )
-                )
-                print(
-                    "Migration: delivery_partner_user_id added."
                 )
 
     print("Database migration completed.")
@@ -99,12 +70,12 @@ migrate_database()
 # FastAPI application
 app = FastAPI(
     title="Twiggy Genie API",
-    description="AI-powered food ordering and live delivery tracking platform",
-    version="1.3.0"
+    description="AI-Powered Food Ordering Platform",
+    version="1.0.0",
 )
 
 
-# CORS Configuration
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -129,47 +100,35 @@ app.include_router(ai_chat.router)
 app.include_router(gps.router)
 
 
+# Health check
 @app.get("/health")
-def health():
+def health_check():
     return {
         "status": "healthy",
-        "application": "Twiggy Genie API"
+        "message": "Twiggy Genie API is running"
     }
 
 
+# API information
 @app.get("/api")
 def api_info():
     return {
-        "project": "Twiggy Genie",
-        "version": "1.3.0",
-        "features": [
-            "Restaurant Management",
-            "Dish Management",
-            "Cart Management",
-            "Order Management",
-            "User Authentication",
-            "Gemini AI Chat",
-            "MCP Integration",
-            "Delivery Partner Assignment",
-            "Live GPS Tracking",
-            "GPS Location Timestamp",
-            "Delivery Partner Authentication"
-        ]
+        "message": "Welcome to Twiggy Genie API",
+        "version": "1.0.0",
+        "docs": "/docs",
+        "health": "/health"
     }
 
 
-# Serve React frontend
+# Serve React frontend only when its build folder exists
 BASE_DIR = Path(__file__).resolve().parents[2]
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 
-if not FRONTEND_DIST.exists():
-    raise RuntimeError(
-        "Frontend build folder not found. "
-        "Run 'npm run build' inside the frontend folder first."
+if FRONTEND_DIST.exists():
+    app.mount(
+        "/",
+        StaticFiles(directory=str(FRONTEND_DIST), html=True),
+        name="frontend"
     )
-
-app.mount(
-    "/",
-    StaticFiles(directory=str(FRONTEND_DIST), html=True),
-    name="frontend"
-)
+else:
+    print("Frontend build not found. Running API-only mode.")
