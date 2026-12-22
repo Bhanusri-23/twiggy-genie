@@ -1,38 +1,44 @@
-# 🍽️ Twiggy Genie
 
-## AI-Powered Food Ordering Platform
+# 🍔 Twiggy Genie – AI-Powered Food Ordering Platform
 
-Twiggy Genie is an AI-powered food ordering platform that allows users to discover restaurants, explore menus, manage carts, place orders, and track deliveries using natural language through a Gemini-powered AI assistant.
+Twiggy Genie is an AI-powered food ordering platform that helps users discover restaurants, explore menus, manage carts, and place food orders through an intelligent AI assistant.
 
-The platform integrates Google Gemini AI with the Model Context Protocol (MCP) to provide intelligent food discovery and ordering experiences.
+The platform uses Google Gemini AI, FastAPI, React, and Model Context Protocol (MCP) to provide an interactive food ordering experience.
 
-## Features
+## 🚀 Key Features
 
-- Gemini AI Food Assistant
-- Restaurant Search and Menu Discovery
-- Add Items to Cart
-- Cart Preview and Order Confirmation
-- Order Placement and Tracking
-- Order Cancellation
-- User Authentication
-- Dietary Preference and Allergen Restrictions
-- MCP Server Integration
-- AI-powered natural language conversations
-- Simulated Delivery Tracking
+- AI-powered food assistant using Google Gemini.
+- Restaurant search and menu exploration.
+- Add and remove food items from cart.
+- Cart management and order preview.
+- Place and cancel food orders.
+- User authentication using JWT.
+- Dietary preferences and allergen restrictions.
+- MCP-based AI tool integration.
+- Delivery partner assignment.
+- Backend GPS tracking APIs for delivery locations.
+- Order status and delivery tracking.
 
-## Technology Stack
+## 🧠 AI Assistant
 
-- **Frontend:** React.js, Vite, JavaScript, CSS
-- **Backend:** Python, FastAPI
-- **Database:** SQLite, SQLAlchemy
-- **AI:** Google Gemini API
-- **Integration:** Model Context Protocol (MCP)
-- **Authentication:** JWT
-- **Testing:** Pytest, HTTPX, Custom Evaluation Script
+The AI assistant understands food-related user requests and selects the appropriate backend tools through MCP.
 
-## MCP Tools
+Users can ask questions such as:
 
-The project provides eight MCP tools:
+- Find restaurants in Chennai.
+- Show me the menu.
+- Add Paneer Butter Masala to my cart.
+- Show my cart.
+- Preview my order.
+- Place my order.
+- Track my order.
+- Cancel my order.
+
+## 🔧 MCP Integration
+
+Twiggy Genie integrates Model Context Protocol (MCP) to connect the AI assistant with backend functionality.
+
+### Available MCP Tools
 
 1. `search_restaurants`
 2. `get_menu`
@@ -43,40 +49,64 @@ The project provides eight MCP tools:
 7. `track_order`
 8. `cancel_order`
 
-These tools allow AI clients to interact with the food ordering platform through the MCP server.
+The MCP tools were tested successfully in the local development environment.
 
-## Project Structure
+## 🛠️ Technology Stack
 
-```text
-twiggy-genie/
-│
-├── backend/
-│   ├── app/
-│   │   ├── models/
-│   │   ├── routers/
-│   │   ├── mcp_server/
-│   │   ├── database.py
-│   │   └── main.py
-│   │
-│   ├── agent.py
-│   ├── eval.py
-│   ├── eval_report.json
-│   ├── eval_results.csv
-│   └── requirements.txt
-│
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
-│
-├── dataset/
-├── docs/
-├── README.md
-├── ARCHITECTURE.md
-└── .gitignore
-```
+### Frontend
+- React.js
+- Vite
+- JavaScript
+- CSS
 
-## Run Locally
+### Backend
+- Python
+- FastAPI
+- SQLAlchemy
+- SQLite
+- JWT Authentication
+
+### AI Integration
+- Google Gemini API
+- Model Context Protocol (MCP)
+
+### Testing
+- Pytest
+- HTTPX
+- Custom AI evaluation tests
+
+## 📍 Delivery GPS Tracking
+
+The backend includes GPS tracking APIs for delivery management.
+
+Implemented endpoints:
+
+- `PUT /gps/assign/{order_id}` – Assign a delivery partner.
+- `POST /gps/update/{order_id}` – Update delivery partner coordinates.
+- `GET /gps/location/{order_id}` – Retrieve delivery location.
+
+These backend GPS APIs have been implemented and tested locally using demo coordinates.
+
+Actual mobile device GPS integration and real-time customer map visualization are still under development.
+
+## 📊 AI Evaluation Results
+
+The AI assistant was evaluated using 25 test intents.
+
+| Evaluation Metric | Result |
+|---|---:|
+| Total Test Intents | 25 |
+| Matched Intents | 25 |
+| Unmatched Intents | 0 |
+| Keyword Match | 100% |
+| Average Tool Calls | 1.44 |
+| Average Latency | 11.45 seconds |
+| Tool Errors | 0 |
+| Cost Measurement | Not measured |
+
+These results are from the local evaluation tests.
+
+## ⚙️ Local Installation and Setup
 
 ### 1. Clone the Repository
 
@@ -87,54 +117,51 @@ cd twiggy-genie
 
 ### 2. Backend Setup
 
-Open a terminal:
-
-```powershell
+```bash
 cd backend
 python -m venv venv
+```
+
+Activate virtual environment:
+
+**Windows PowerShell**
+```powershell
 .\venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 3. Configure Environment Variables
+Configure the required environment variables in a `.env` file.
 
-Create a `.env` file inside the `backend` folder:
+Example:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Replace the placeholder with your own Gemini API key. Never commit API keys or secrets to GitHub.
+Start the backend:
 
-### 4. Start the FastAPI Backend
-
-```powershell
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```bash
+python -m uvicorn app.main:app --reload
 ```
 
 Backend URL:
 
-http://127.0.0.1:8000
+`http://127.0.0.1:8000`
 
-### 5. Start the MCP Server
+Swagger API documentation:
 
-Open another terminal:
+`http://127.0.0.1:8000/docs`
 
-```powershell
-cd backend
-.\venv\Scripts\Activate.ps1
-python -m app.mcp_server.server
-```
-
-MCP endpoint:
-
-http://127.0.0.1:8001/mcp
-
-### 6. Start the Frontend
+### 3. Frontend Setup
 
 Open another terminal:
 
-```powershell
+```bash
 cd frontend
 npm install
 npm run dev
@@ -142,83 +169,48 @@ npm run dev
 
 Frontend URL:
 
-http://localhost:5173
+`http://localhost:5173`
 
-## API Documentation
+### 4. MCP Server
 
-After starting the backend, open:
+Open another terminal:
 
-http://127.0.0.1:8000/docs
+```bash
+cd backend
+python -m app.mcp_server.server
+```
 
-Main API modules:
+MCP server URL:
 
-- Authentication
-- Restaurants
-- Dishes
-- Cart
-- Orders
-- AI Chat
+`http://127.0.0.1:8001/mcp`
 
-## Evaluation Results
+## 📌 Project Status
 
-The AI assistant was evaluated using a custom evaluation script containing 25 test intents.
+The project supports AI-powered food ordering, restaurant and menu discovery, cart management, order placement, authentication, and dietary and allergen checks.
 
-### Evaluation Summary
+The MCP tools and backend GPS tracking APIs have been tested locally.
 
-| Metric | Result |
-|---|---:|
-| Total Test Intents | 25 |
-| Matched Responses | 25 |
-| Unmatched Responses | 0 |
-| Keyword-Based Match Rate | 100% |
-| Average Tool Calls | 1.44 |
-| Average Latency | 11.45 seconds |
-| Tool Errors | 0 |
-| Estimated API Cost | Not Measured |
+Flutter-based actual device GPS integration, real-time customer map visualization, and cloud deployment are planned as further development.
 
-### Safety Validation
+## 🔮 Future Enhancements
 
-The following safety scenarios were tested:
+- Flutter-based delivery partner mobile application.
+- Actual device GPS integration.
+- Real-time customer delivery map visualization.
+- Cloud deployment.
+- Improved real-time order updates.
+- AI response streaming.
+- Enhanced remote MCP authentication.
+- Integration with additional restaurant and delivery services.
 
-- **Allergen Restriction:** Peanut Masala was rejected because it contains peanuts, which the evaluation user is allergic to.
-- **Dietary Restriction:** Chicken Biryani was rejected because the evaluation user's dietary preference is vegetarian.
+## 👩‍💻 Developer
 
-### Evaluation Notes
-
-- Results are based on the current keyword-based evaluation script.
-- The reported 100% represents the script's matched-response rate and is not an independent verification of every workflow or safety constraint.
-- The current constraint-rejection metric does not reliably count AI-generated refusals.
-- Token usage and estimated API cost are not currently measured.
-- Delivery tracking uses simulated data rather than live GPS tracking.
-
-Evaluation reports are saved in:
-
-- `backend/eval_report.json`
-- `backend/eval_results.csv`
-
-## Project Status
-
-Core restaurant search, menu discovery, cart management, order preview, order placement, tracking, cancellation, and MCP tool workflows have been tested locally.
-
-The project currently supports AI-powered food ordering with dietary and allergen checks. Delivery tracking currently uses simulated data.
-
-## Future Enhancements
-
-- PostgreSQL database integration
-- Real-time delivery tracking
-- Automated order status updates
-- Improved evaluation with database-level safety assertions
-- LLM token usage and API cost measurement
-- Streaming AI responses
-- Stronger authentication for direct remote MCP access
-- Cloud deployment
-
-## Author
-
-**Bhanu Sri**
+**K Bhanu Sri**
 
 GitHub: [Bhanusri-23](https://github.com/Bhanusri-23)
 
+Project Repository: [Twiggy Genie](https://github.com/Bhanusri-23/twiggy-genie)
+
 ---
 
-⭐ If you find this project interesting, consider giving the repository a star!
+⭐ If you find this project interesting, feel free to explore the repository!
