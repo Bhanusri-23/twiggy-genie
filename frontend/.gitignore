@@ -1,32 +1,27 @@
 
+node_modules/
+dist/
+*.db
+*.sqlite3
+*.log
+mcp-error.txt
+mcp-output.txt
+
 # Python
 venv/
 .venv/
 __pycache__/
-*.pyc
-.pytest_cache/
+*.py[cod]
 
-# Secrets
+# Environment secrets
 .env
 .env.*
-
-# Frontend
-node_modules/
-dist/
-
-# Database
-*.db
-*.sqlite3
-
-# Logs
-*.log
-mcp-error.txt
-mcp-output.txt
+!.env.example
 
 # IDE
 .vscode/
 .idea/
 
 # OS
-Thumbs.db
 .DS_Store
+Thumbs.db

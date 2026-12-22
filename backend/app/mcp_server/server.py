@@ -1,8 +1,18 @@
-from datetime import datetime, timedelta, timezone
+
+import os
 import secrets
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from pydantic import AnyHttpUrl
+from jwt.exceptions import InvalidTokenError
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.auth.provider import AccessToken, TokenVerifier
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.auth.middleware.auth_context import get_access_token
 
+from app.config import SECRET_KEY, ALGORITHM
 from app.database import SessionLocal
 from app.models.restaurant import Restaurant
 from app.models.dish import Dish
@@ -12,18 +22,123 @@ from app.models.order import Order
 from app.models.order_confirmation import OrderConfirmation
 
 
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+
+MCP_RESOURCE_URL = os.getenv(
+    "MCP_RESOURCE_URL",
+    "http://127.0.0.1:8001/mcp"
+)
+
+AUTH_ISSUER_URL = os.getenv(
+    "AUTH_ISSUER_URL",
+    "http://127.0.0.1:8000"
+)
+
+MCP_SCOPE = "twiggy:access"
+
+
+# --------------------------------------------------
+# JWT AUTHENTICATION
+# --------------------------------------------------
+
+class JWTTokenVerifier(TokenVerifier):
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+
+        db = SessionLocal()
+
+        try:
+            payload = jwt.decode(
+                token,
+                SECRET_KEY,
+                algorithms=[ALGORITHM]
+            )
+
+            user_id = payload.get("sub")
+
+            if user_id is None:
+                return None
+
+            user_id = int(user_id)
+
+            user = db.query(User).filter(
+                User.id == user_id
+            ).first()
+
+            if not user:
+                return None
+
+            return AccessToken(
+                token=token,
+                client_id="twiggy-genie",
+                scopes=[MCP_SCOPE],
+                expires_at=int(payload["exp"]),
+                resource=MCP_RESOURCE_URL,
+                subject=str(user.id),
+                claims=payload
+            )
+
+        except (
+            InvalidTokenError,
+            ValueError,
+            TypeError,
+            KeyError
+        ):
+            return None
+
+        finally:
+            db.close()
+
+
+def get_authenticated_user_id() -> int:
+
+    access_token = get_access_token()
+
+    if access_token is None:
+        raise PermissionError("Authentication required")
+
+    if access_token.subject is None:
+        raise PermissionError("User identity missing")
+
+    try:
+        return int(access_token.subject)
+    except (ValueError, TypeError):
+        raise PermissionError("Invalid user identity")
+
+
+# --------------------------------------------------
+# MCP SERVER
+# --------------------------------------------------
+
 mcp = FastMCP(
     "Twiggy Genie",
-    instructions="AI food ordering assistant with 8 MCP tools."
+    instructions="AI food ordering assistant with 8 authenticated and public MCP tools.",
+    token_verifier=JWTTokenVerifier(),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(AUTH_ISSUER_URL),
+        resource_server_url=AnyHttpUrl(MCP_RESOURCE_URL),
+        required_scopes=[MCP_SCOPE],
+        validate_token_resource=True
+    ),
+    host="127.0.0.1",
+    port=8001,
+    streamable_http_path="/mcp"
 )
 
 
+# --------------------------------------------------
 # 1. SEARCH RESTAURANTS
+# --------------------------------------------------
+
 @mcp.tool()
 def search_restaurants(city: str = "Chennai"):
+
     """Search restaurants in a city."""
 
     db = SessionLocal()
+
     try:
         restaurants = db.query(Restaurant).filter(
             Restaurant.city.ilike(f"%{city}%"),
@@ -42,16 +157,22 @@ def search_restaurants(city: str = "Chennai"):
             }
             for r in restaurants
         ]
+
     finally:
         db.close()
 
 
+# --------------------------------------------------
 # 2. GET MENU
+# --------------------------------------------------
+
 @mcp.tool()
 def get_menu(restaurant_id: int):
+
     """Get restaurant menu."""
 
     db = SessionLocal()
+
     try:
         restaurant = db.query(Restaurant).filter(
             Restaurant.id == restaurant_id
@@ -78,21 +199,32 @@ def get_menu(restaurant_id: int):
             }
             for d in dishes
         ]
+
     finally:
         db.close()
 
 
+# --------------------------------------------------
 # 3. ADD TO CART
+# --------------------------------------------------
+
 @mcp.tool()
-def add_to_cart(user_id: int, dish_id: int, quantity: int = 1):
-    """Add a dish to cart."""
+def add_to_cart(dish_id: int, quantity: int = 1):
+
+    """Add a dish to the authenticated user's cart."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
+
     try:
         if quantity <= 0:
             return {"error": "Invalid quantity"}
 
-        user = db.query(User).filter(User.id == user_id).first()
+        user = db.query(User).filter(
+            User.id == user_id
+        ).first()
+
         if not user:
             return {"error": "User not found"}
 
@@ -134,7 +266,9 @@ def add_to_cart(user_id: int, dish_id: int, quantity: int = 1):
         ).first()
 
         if cart and cart.restaurant_id != dish.restaurant_id:
-            return {"error": "Cart contains another restaurant's items"}
+            return {
+                "error": "Cart contains another restaurant's items"
+            }
 
         if not cart:
             cart = Cart(
@@ -142,6 +276,7 @@ def add_to_cart(user_id: int, dish_id: int, quantity: int = 1):
                 restaurant_id=dish.restaurant_id,
                 total_price=0
             )
+
             db.add(cart)
             db.flush()
 
@@ -152,6 +287,7 @@ def add_to_cart(user_id: int, dish_id: int, quantity: int = 1):
 
         if item:
             item.quantity += quantity
+
         else:
             item = CartItem(
                 cart_id=cart.id,
@@ -159,6 +295,7 @@ def add_to_cart(user_id: int, dish_id: int, quantity: int = 1):
                 quantity=quantity,
                 price=dish.price
             )
+
             db.add(item)
 
         db.flush()
@@ -180,19 +317,28 @@ def add_to_cart(user_id: int, dish_id: int, quantity: int = 1):
             "quantity": item.quantity,
             "total_price": cart.total_price
         }
+
     except Exception:
         db.rollback()
         raise
+
     finally:
         db.close()
 
 
+# --------------------------------------------------
 # 4. VIEW CART
+# --------------------------------------------------
+
 @mcp.tool()
-def view_cart(user_id: int):
-    """View user's cart."""
+def view_cart():
+
+    """View the authenticated user's cart."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
+
     try:
         cart = db.query(Cart).filter(
             Cart.user_id == user_id
@@ -208,6 +354,7 @@ def view_cart(user_id: int):
         result = []
 
         for item in items:
+
             dish = db.query(Dish).filter(
                 Dish.id == item.dish_id
             ).first()
@@ -228,16 +375,24 @@ def view_cart(user_id: int):
             "items": result,
             "total_price": cart.total_price
         }
+
     finally:
         db.close()
 
 
+# --------------------------------------------------
 # 5. PREVIEW ORDER
+# --------------------------------------------------
+
 @mcp.tool()
-def preview_order(user_id: int):
-    """Preview order and generate confirmation ID."""
+def preview_order():
+
+    """Preview the authenticated user's order."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
+
     try:
         user = db.query(User).filter(
             User.id == user_id
@@ -277,6 +432,7 @@ def preview_order(user_id: int):
         total = 0
 
         for item in items:
+
             dish = db.query(Dish).filter(
                 Dish.id == item.dish_id
             ).first()
@@ -330,20 +486,27 @@ def preview_order(user_id: int):
             "expires_in_minutes": 10,
             "requires_additional_confirmation": total > 2000
         }
+
     finally:
         db.close()
 
 
+# --------------------------------------------------
 # 6. PLACE ORDER
+# --------------------------------------------------
+
 @mcp.tool()
 def place_order(
-    user_id: int,
     confirmation_id: str,
     confirm_large_order: bool = False
 ):
-    """Place an order with a valid confirmation."""
+
+    """Place an order using the authenticated user's confirmation."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
+
     try:
         confirmation = db.query(OrderConfirmation).filter(
             OrderConfirmation.confirmation_id == confirmation_id,
@@ -405,6 +568,7 @@ def place_order(
         total = 0
 
         for item in items:
+
             dish = db.query(Dish).filter(
                 Dish.id == item.dish_id
             ).first()
@@ -461,15 +625,21 @@ def place_order(
     except Exception:
         db.rollback()
         raise
+
     finally:
         db.close()
 
 
-
+# --------------------------------------------------
 # 7. TRACK ORDER
+# --------------------------------------------------
+
 @mcp.tool()
-def track_order(user_id: int, order_id: int):
-    """Track the status of a user's order."""
+def track_order(order_id: int):
+
+    """Track the authenticated user's order."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
@@ -500,10 +670,16 @@ def track_order(user_id: int, order_id: int):
         db.close()
 
 
+# --------------------------------------------------
 # 8. CANCEL ORDER
+# --------------------------------------------------
+
 @mcp.tool()
-def cancel_order(user_id: int, order_id: int):
-    """Cancel an eligible user's order."""
+def cancel_order(order_id: int):
+
+    """Cancel an eligible order belonging to the authenticated user."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
@@ -549,8 +725,13 @@ def cancel_order(user_id: int, order_id: int):
         db.close()
 
 
+# --------------------------------------------------
 # SERVER START
+# --------------------------------------------------
+
 if __name__ == "__main__":
-    mcp.settings.host = "127.0.0.1"
-    mcp.settings.port = 8001
+
+    print("Starting Twiggy Genie MCP Server...")
+    print("MCP URL: http://127.0.0.1:8001/mcp")
+
     mcp.run(transport="streamable-http")

@@ -36,10 +36,7 @@ class PlaceOrderRequest(BaseModel):
     confirm_large_order: bool = False
 
 
-# --------------------------------
 # 1. PREVIEW ORDER
-# --------------------------------
-
 @router.post("/preview")
 def preview_order(
     db: Session = Depends(get_db),
@@ -57,10 +54,7 @@ def preview_order(
     ).first()
 
     if not restaurant or not restaurant.is_open:
-        raise HTTPException(
-            400,
-            "Restaurant is closed or unavailable"
-        )
+        raise HTTPException(400, "Restaurant is closed or unavailable")
 
     items = db.query(CartItem).filter(
         CartItem.cart_id == cart.id
@@ -73,7 +67,7 @@ def preview_order(
 
     user_allergens = {
         a.strip().lower()
-        for a in (current_user.allergens or "").replace(";", ",").split(",")
+        for a in (current_user.allergens or "").split(",")
         if a.strip()
     }
 
@@ -83,10 +77,7 @@ def preview_order(
         ).first()
 
         if not dish or not dish.is_available:
-            raise HTTPException(
-                400,
-                "A dish in your cart is unavailable"
-            )
+            raise HTTPException(400, "A dish in your cart is unavailable")
 
         if current_user.diet in ["veg", "jain"] and not dish.is_veg:
             raise HTTPException(
@@ -96,7 +87,7 @@ def preview_order(
 
         dish_allergens = {
             a.strip().lower()
-            for a in (dish.allergens or "").replace(";", ",").split(",")
+            for a in (dish.allergens or "").split(",")
             if a.strip()
         }
 
@@ -115,7 +106,6 @@ def preview_order(
         })
 
     confirmation_id = secrets.token_urlsafe(24)
-
     expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
 
     confirmation = OrderConfirmation(
@@ -138,14 +128,11 @@ def preview_order(
         "confirmation_id": confirmation_id,
         "expires_at": expires_at.isoformat(),
         "requires_additional_confirmation": cart.total_price > 2000,
-        "instruction": "Explicit confirmation is required before placing your order."
+        "instruction": "Review your order before placing it."
     }
 
 
-# --------------------------------
 # 2. PLACE ORDER
-# --------------------------------
-
 @router.post("/place")
 def place_order(
     data: PlaceOrderRequest,
@@ -173,7 +160,7 @@ def place_order(
     if expiry <= now:
         raise HTTPException(
             400,
-            "Confirmation expired. Preview your order again."
+            "Confirmation ID expired. Preview your order again."
         )
 
     cart = db.query(Cart).filter(
@@ -182,10 +169,7 @@ def place_order(
     ).first()
 
     if not cart:
-        raise HTTPException(
-            400,
-            "Cart not found. Preview your order again."
-        )
+        raise HTTPException(400, "Cart not found")
 
     if cart.total_price != confirmation.total_price:
         raise HTTPException(
@@ -215,7 +199,7 @@ def place_order(
 
     user_allergens = {
         a.strip().lower()
-        for a in (current_user.allergens or "").replace(";", ",").split(",")
+        for a in (current_user.allergens or "").split(",")
         if a.strip()
     }
 
@@ -225,10 +209,7 @@ def place_order(
         ).first()
 
         if not dish or not dish.is_available:
-            raise HTTPException(
-                400,
-                "A dish in your cart is unavailable"
-            )
+            raise HTTPException(400, "A dish in your cart is unavailable")
 
         if current_user.diet in ["veg", "jain"] and not dish.is_veg:
             raise HTTPException(
@@ -238,7 +219,7 @@ def place_order(
 
         dish_allergens = {
             a.strip().lower()
-            for a in (dish.allergens or "").replace(";", ",").split(",")
+            for a in (dish.allergens or "").split(",")
             if a.strip()
         }
 
@@ -252,16 +233,10 @@ def place_order(
         user_id=current_user.id,
         restaurant_id=cart.restaurant_id,
         total_price=cart.total_price,
-        status="PLACED",
-        delivery_boy_name="Rahul Kumar",
-        delivery_boy_phone="9876543210",
-        delivery_latitude=13.0827,
-        delivery_longitude=80.2707,
-        tracking_mode="SIMULATED"
+        status="PLACED"
     )
 
     db.add(order)
-
     confirmation.is_used = 1
 
     for item in items:
@@ -277,57 +252,11 @@ def place_order(
         "order_id": order.id,
         "restaurant": restaurant.name,
         "total_price": order.total_price,
-        "status": order.status,
-        "delivery_partner": {
-            "name": order.delivery_boy_name,
-            "phone": order.delivery_boy_phone
-        },
-        "tracking_mode": order.tracking_mode
+        "status": order.status
     }
 
 
-# --------------------------------
-# 3. GET MY ORDERS
-# --------------------------------
-
-@router.get("/")
-def get_my_orders(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    orders = db.query(Order).filter(
-        Order.user_id == current_user.id
-    ).order_by(
-        Order.id.desc()
-    ).all()
-
-    result = []
-
-    for order in orders:
-        restaurant = db.query(Restaurant).filter(
-            Restaurant.id == order.restaurant_id
-        ).first()
-
-        result.append({
-            "order_id": order.id,
-            "restaurant_id": order.restaurant_id,
-            "restaurant": restaurant.name if restaurant else "Restaurant",
-            "total_price": order.total_price,
-            "status": order.status,
-            "delivery_partner": {
-                "name": order.delivery_boy_name,
-                "phone": order.delivery_boy_phone
-            },
-            "tracking_mode": order.tracking_mode
-        })
-
-    return result
-
-
-# --------------------------------
-# 4. TRACK ORDER
-# --------------------------------
-
+# 3. TRACK ORDER
 @router.get("/{order_id}")
 def track_order(
     order_id: int,
@@ -346,24 +275,11 @@ def track_order(
         "order_id": order.id,
         "restaurant_id": order.restaurant_id,
         "status": order.status,
-        "total_price": order.total_price,
-        "delivery_partner": {
-            "name": order.delivery_boy_name,
-            "phone": order.delivery_boy_phone
-        },
-        "location": {
-            "latitude": order.delivery_latitude,
-            "longitude": order.delivery_longitude
-        },
-        "tracking_mode": order.tracking_mode,
-        "all_statuses": ORDER_STATUSES
+        "total_price": order.total_price
     }
 
 
-# --------------------------------
-# 5. ADVANCE DELIVERY STATUS
-# --------------------------------
-
+# 4. ORDER STATUS SIMULATOR
 @router.put("/{order_id}/advance")
 def advance_order_status(
     order_id: int,
@@ -379,7 +295,7 @@ def advance_order_status(
         raise HTTPException(404, "Order not found")
 
     if order.status not in ORDER_STATUSES:
-        raise HTTPException(400, "Invalid order status")
+        raise HTTPException(400, "Invalid current order status")
 
     current_index = ORDER_STATUSES.index(order.status)
 
@@ -392,33 +308,11 @@ def advance_order_status(
 
     order.status = ORDER_STATUSES[current_index + 1]
 
-    demo_locations = {
-        "PLACED": (13.0827, 80.2707),
-        "ACCEPTED": (13.0810, 80.2680),
-        "PREPARING": (13.0780, 80.2650),
-        "OUT_FOR_DELIVERY": (13.0750, 80.2600),
-        "DELIVERED": (13.0670, 80.2500)
-    }
-
-    latitude, longitude = demo_locations[order.status]
-
-    order.delivery_latitude = latitude
-    order.delivery_longitude = longitude
-
     db.commit()
     db.refresh(order)
 
     return {
-        "message": "Delivery tracking updated",
+        "message": "Order status updated",
         "order_id": order.id,
-        "status": order.status,
-        "delivery_partner": {
-            "name": order.delivery_boy_name,
-            "phone": order.delivery_boy_phone
-        },
-        "location": {
-            "latitude": order.delivery_latitude,
-            "longitude": order.delivery_longitude
-        },
-        "tracking_mode": order.tracking_mode
+        "status": order.status
     }

@@ -1,5 +1,6 @@
 
-from sqlalchemy import Column, Integer, String, Float, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime
+
 from app.database import Base
 
 
@@ -24,11 +25,23 @@ class Order(Base):
     delivery_boy_name = Column(String(100), nullable=True)
     delivery_boy_phone = Column(String(20), nullable=True)
 
-    # Simulated delivery coordinates
+    # Linked delivery partner user account
+    delivery_partner_user_id = Column(
+        Integer,
+        nullable=True
+    )
+
+    # GPS coordinates
     delivery_latitude = Column(Float, nullable=True)
     delivery_longitude = Column(Float, nullable=True)
 
-    # SIMULATED or GPS (future integration)
+    # GPS update timestamp
+    location_updated_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    # SIMULATED or GPS
     tracking_mode = Column(
         String(20),
         default="SIMULATED"

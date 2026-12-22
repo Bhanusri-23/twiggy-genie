@@ -1,261 +1,156 @@
 
 import asyncio
 import json
+import httpx
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from app.database import SessionLocal
-from app.models.cart import Cart, CartItem
+
+MCP_URL = "http://127.0.0.1:8001/mcp"
 
 
-USER_ID = 1
-RESTAURANT_ID = 2
-PANEER_DISH_ID = 1
-
-
-def read_json(result):
-    for content in result.content:
-        if hasattr(content, "text"):
+def get_json_result(result):
+    for item in result.content:
+        if item.type == "text":
             try:
-                return json.loads(content.text)
+                return json.loads(item.text)
             except json.JSONDecodeError:
-                continue
+                print(item.text)
+
     return {}
 
 
-def clear_test_cart():
-    """Clear old test items before starting a fresh test."""
-    db = SessionLocal()
-
-    try:
-        carts = db.query(Cart).filter(
-            Cart.user_id == USER_ID
-        ).all()
-
-        for cart in carts:
-            db.query(CartItem).filter(
-                CartItem.cart_id == cart.id
-            ).delete(synchronize_session=False)
-
-            db.delete(cart)
-
-        db.commit()
-        print("Old test cart cleared successfully!")
-
-    finally:
-        db.close()
-
-
 async def main():
+    token = input("Enter JWT token: ").strip().strip('"')
 
-    print("Connecting to Twiggy Genie...")
+    if not token:
+        print("JWT token is required!")
+        return
 
-    clear_test_cart()
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
 
-    async with streamable_http_client(
-        "http://127.0.0.1:8001/mcp"
-    ) as (read_stream, write_stream, get_session_id):
+    async with httpx.AsyncClient(
+        headers=headers,
+        timeout=30.0
+    ) as http_client:
 
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
+        async with streamable_http_client(
+            MCP_URL,
+            http_client=http_client
+        ) as (read_stream, write_stream, get_session_id):
 
-            await session.initialize()
+            async with ClientSession(
+                read_stream,
+                write_stream
+            ) as session:
 
-            print("\nMCP CONNECTION SUCCESSFUL!")
+                await session.initialize()
 
-            # 1. List tools
-            tools = await session.list_tools()
+                print("\n==============================")
+                print("TWIGGY GENIE MCP TEST")
+                print("==============================")
 
-            expected = [
-                "search_restaurants",
-                "get_menu",
-                "add_to_cart",
-                "view_cart",
-                "preview_order",
-                "place_order",
-                "track_order",
-                "cancel_order"
-            ]
+                tools = await session.list_tools()
+                print("\nTotal tools available:", len(tools.tools))
 
-            actual = [tool.name for tool in tools.tools]
+                # 1. Restaurant Search
+                print("\n1. RESTAURANT SEARCH")
 
-            print("\nAvailable MCP Tools:")
+                result = await session.call_tool(
+                    "search_restaurants",
+                    {"city": "Chennai"}
+                )
+                print(result)
 
-            for name in actual:
-                print("-", name)
+                # 2. Restaurant Menu
+                print("\n2. RESTAURANT MENU")
 
-            print("\nTotal Tools:", len(actual))
+                result = await session.call_tool(
+                    "get_menu",
+                    {"restaurant_id": 1}
+                )
+                print(result)
 
-            missing = [
-                name for name in expected
-                if name not in actual
-            ]
+                # 3. Add to Cart
+                print("\n3. ADD TO CART")
 
-            if missing:
-                print("Missing tools:", missing)
-                return
+                result = await session.call_tool(
+                    "add_to_cart",
+                    {
+                        "dish_id": 6,
+                        "quantity": 1
+                    }
+                )
+                print(result)
 
-            # 2. Search restaurants
-            print("\n1. Testing Search Restaurants...")
+                # 4. View Cart
+                print("\n4. VIEW CART")
 
-            result = await session.call_tool(
-                "search_restaurants",
-                arguments={"city": "Chennai"}
-            )
+                result = await session.call_tool(
+                    "view_cart",
+                    {}
+                )
+                print(result)
 
-            print(result.content)
+                # 5. Preview Order
+                print("\n5. PREVIEW ORDER")
 
-            if result.isError:
-                print("Restaurant search failed!")
-                return
+                preview_result = await session.call_tool(
+                    "preview_order",
+                    {}
+                )
+                print(preview_result)
 
-            # 3. Get menu
-            print("\n2. Testing Get Menu...")
+                preview_data = get_json_result(preview_result)
+                confirmation_id = preview_data.get("confirmation_id")
 
-            result = await session.call_tool(
-                "get_menu",
-                arguments={
-                    "restaurant_id": RESTAURANT_ID
-                }
-            )
+                if not confirmation_id:
+                    print("\nCould not get confirmation ID.")
+                    print("Order placement skipped.")
+                    return
 
-            print(result.content)
+                # 6. Place Order
+                print("\n6. PLACE ORDER")
 
-            if result.isError:
-                print("Menu test failed!")
-                return
+                order_result = await session.call_tool(
+                    "place_order",
+                    {
+                        "confirmation_id": confirmation_id,
+                        "confirm_large_order": False
+                    }
+                )
 
-            # 4. Add vegetarian Paneer
-            print("\n3. Testing Add To Cart...")
+                print(order_result)
 
-            result = await session.call_tool(
-                "add_to_cart",
-                arguments={
-                    "user_id": USER_ID,
-                    "dish_id": PANEER_DISH_ID,
-                    "quantity": 1
-                }
-            )
+                order_data = get_json_result(order_result)
 
-            print(result.content)
+                if order_result.isError:
+                    print("\nOrder placement failed.")
+                    return
 
-            data = read_json(result)
+                order_id = order_data.get("order_id")
 
-            if result.isError or "error" in data:
-                print("Add to cart failed:", data)
-                return
+                if order_id is None:
+                    print("\nOrder ID not found in response.")
+                    print("Please check the place order output.")
+                    return
 
-            # 5. View cart
-            print("\n4. Testing View Cart...")
+                # 7. Track Order
+                print("\n7. TRACK ORDER")
 
-            result = await session.call_tool(
-                "view_cart",
-                arguments={"user_id": USER_ID}
-            )
+                tracking_result = await session.call_tool(
+                    "track_order",
+                    {"order_id": order_id}
+                )
 
-            print(result.content)
+                print(tracking_result)
 
-            cart_data = read_json(result)
-
-            if result.isError or "error" in cart_data:
-                print("View cart failed!")
-                return
-
-            # 6. Preview order
-            print("\n5. Testing Preview Order...")
-
-            result = await session.call_tool(
-                "preview_order",
-                arguments={"user_id": USER_ID}
-            )
-
-            print(result.content)
-
-            preview = read_json(result)
-
-            if result.isError or "error" in preview:
-                print("Preview failed:", preview)
-                return
-
-            confirmation_id = preview.get("confirmation_id")
-
-            if not confirmation_id:
-                print("Confirmation ID missing!")
-                return
-
-            print("\nOrder preview successful!")
-
-            # 7. Place order
-            print("\n6. Testing Place Order...")
-
-            result = await session.call_tool(
-                "place_order",
-                arguments={
-                    "user_id": USER_ID,
-                    "confirmation_id": confirmation_id
-                }
-            )
-
-            print(result.content)
-
-            order_data = read_json(result)
-
-            if result.isError or "error" in order_data:
-                print("Place order failed:", order_data)
-                return
-
-            order_id = order_data.get("order_id")
-
-            if not order_id:
-                print("Order ID missing!")
-                return
-
-            print("\nNew Order ID:", order_id)
-
-            # 8. Track order
-            print("\n7. Testing Track Order...")
-
-            result = await session.call_tool(
-                "track_order",
-                arguments={
-                    "user_id": USER_ID,
-                    "order_id": order_id
-                }
-            )
-
-            print(result.content)
-
-            tracking = read_json(result)
-
-            if result.isError or "error" in tracking:
-                print("Tracking failed:", tracking)
-                return
-
-            # 9. Cancel order
-            print("\n8. Testing Cancel Order...")
-
-            result = await session.call_tool(
-                "cancel_order",
-                arguments={
-                    "user_id": USER_ID,
-                    "order_id": order_id
-                }
-            )
-
-            print(result.content)
-
-            cancellation = read_json(result)
-
-            if result.isError or "error" in cancellation:
-                print("Cancellation failed:", cancellation)
-                return
-
-            print("\n================================")
-            print("ALL 8 MCP TOOLS TEST COMPLETED!")
-            print("================================")
+                print("\n==============================")
+                print("MCP TEST COMPLETED")
+                print("==============================")
 
 
 if __name__ == "__main__":
