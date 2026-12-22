@@ -4,18 +4,15 @@ import "./App.css";
 
 const API = "https://twiggy-genie-api-4ppz.onrender.com";
 
-// Multiple image sources for automatic fallback
+// FOOD IMAGES
 const FOOD_IMAGES = {
   biryani: [
     "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85",
     "https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=900&q=85",
   ],
 
   peanut: [
     "https://images.unsplash.com/photo-1567337710282-00832b415979?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1599599810694-b5b37304c3e1?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85",
   ],
 
   paneer: [
@@ -25,7 +22,22 @@ const FOOD_IMAGES = {
 
   friedRice: [
     "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85",
+  ],
+
+  dosa: [
+    "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=900&q=85",
+  ],
+
+  idli: [
+    "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=900&q=85",
+  ],
+
+  burger: [
+    "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
+  ],
+
+  fries: [
+    "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=900&q=85",
   ],
 };
 
@@ -35,27 +47,40 @@ const RESTAURANT_IMAGES = [
   "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1000&auto=format&fit=crop&q=85",
 ];
 
+// SELECT FOOD IMAGE BASED ON DISH NAME
 function getDishImages(dish) {
   const name = (dish.name || "").toLowerCase();
 
-  if (name.includes("chicken") && name.includes("biryani")) {
-    return FOOD_IMAGES.biryani;
-  }
-
   if (name.includes("biryani")) {
     return FOOD_IMAGES.biryani;
-  }
-
-  if (name.includes("peanut")) {
-    return FOOD_IMAGES.peanut;
   }
 
   if (name.includes("paneer")) {
     return FOOD_IMAGES.paneer;
   }
 
+  if (name.includes("peanut")) {
+    return FOOD_IMAGES.peanut;
+  }
+
   if (name.includes("fried rice")) {
     return FOOD_IMAGES.friedRice;
+  }
+
+  if (name.includes("dosa")) {
+    return FOOD_IMAGES.dosa;
+  }
+
+  if (name.includes("idli")) {
+    return FOOD_IMAGES.idli;
+  }
+
+  if (name.includes("burger")) {
+    return FOOD_IMAGES.burger;
+  }
+
+  if (name.includes("fries") || name.includes("french fries")) {
+    return FOOD_IMAGES.fries;
   }
 
   if (dish.image_url) {
@@ -65,7 +90,7 @@ function getDishImages(dish) {
   return [];
 }
 
-// Dish image with automatic fallback
+// FOOD IMAGE COMPONENT
 function FoodImage({ dish }) {
   const images = getDishImages(dish);
   const [imageIndex, setImageIndex] = useState(0);
@@ -78,7 +103,7 @@ function FoodImage({ dish }) {
 
   return (
     <div className="dish-cover">
-      {image ? (
+      {image && imageIndex < images.length ? (
         <img
           src={image}
           alt={dish.name}
@@ -90,7 +115,15 @@ function FoodImage({ dish }) {
         />
       ) : (
         <span className="food-fallback">
-          {dish.name?.toLowerCase().includes("peanut")
+          {dish.name?.toLowerCase().includes("dosa")
+            ? "🥞"
+            : dish.name?.toLowerCase().includes("idli")
+            ? "🍲"
+            : dish.name?.toLowerCase().includes("burger")
+            ? "🍔"
+            : dish.name?.toLowerCase().includes("fries")
+            ? "🍟"
+            : dish.name?.toLowerCase().includes("peanut")
             ? "🥜"
             : dish.is_veg
             ? "🥗"
@@ -106,7 +139,7 @@ function FoodImage({ dish }) {
   );
 }
 
-// Restaurant image with fallback
+// RESTAURANT IMAGE COMPONENT
 function RestaurantImage({ restaurant, index }) {
   const [failed, setFailed] = useState(false);
 
@@ -168,6 +201,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // API REQUEST
   async function request(path, options = {}, useAuth = true) {
     const headers = { ...(options.headers || {}) };
 
@@ -192,7 +226,6 @@ function App() {
   }
 
   // LOGIN AND REGISTER
-
   async function handleAuth(e) {
     e.preventDefault();
     setLoading(true);
@@ -254,7 +287,6 @@ function App() {
   }
 
   // LOGOUT
-
   function logout() {
     localStorage.removeItem("twiggy_token");
     setToken("");
@@ -268,8 +300,7 @@ function App() {
     setError("");
   }
 
-  // RESTAURANTS
-
+  // LOAD RESTAURANTS
   async function loadRestaurants() {
     try {
       const data = await request("/restaurants/", {}, false);
@@ -279,6 +310,7 @@ function App() {
     }
   }
 
+  // LOAD DISHES
   async function loadDishes(restaurant) {
     setSelectedRestaurant(restaurant);
     setDishes([]);
@@ -298,8 +330,7 @@ function App() {
     }
   }
 
-  // CART
-
+  // LOAD CART
   async function loadCart() {
     if (!token) return;
 
@@ -316,6 +347,7 @@ function App() {
     }
   }
 
+  // ADD TO CART
   async function addToCart(dish) {
     setError("");
 
@@ -338,6 +370,7 @@ function App() {
     }
   }
 
+  // CLEAR CART
   async function clearCart() {
     try {
       await request("/cart/clear", { method: "DELETE" });
@@ -348,7 +381,6 @@ function App() {
   }
 
   // CHECKOUT
-
   async function checkout() {
     setError("");
 
@@ -392,7 +424,6 @@ function App() {
   }
 
   // ORDER HISTORY
-
   async function loadOrders() {
     try {
       const data = await request("/orders/");
@@ -405,7 +436,6 @@ function App() {
   }
 
   // TRACK ORDER
-
   async function trackOrder(orderId) {
     setTrackingOrder(orderId);
     setTrackingData(null);
@@ -421,7 +451,6 @@ function App() {
   }
 
   // AI ASSISTANT
-
   async function sendMessage(text = message) {
     if (!text.trim() || loading) return;
 
@@ -462,7 +491,6 @@ function App() {
   }
 
   // INITIAL LOAD
-
   useEffect(() => {
     loadRestaurants();
   }, []);
@@ -490,7 +518,6 @@ function App() {
   }, [page, token]);
 
   // AUTH PAGE
-
   if (!token) {
     return (
       <div className="auth-page">
@@ -618,7 +645,6 @@ function App() {
   }
 
   // MAIN APPLICATION
-
   return (
     <div className="app-container">
       <aside className="sidebar">
@@ -696,7 +722,6 @@ function App() {
         {error && <p className="error-banner">{error}</p>}
 
         {/* RESTAURANTS */}
-
         {page === "restaurants" && (
           <section className="content-section">
             <div className="hero-heading">
@@ -767,7 +792,6 @@ function App() {
         )}
 
         {/* MENU */}
-
         {page === "menu" && (
           <section className="content-section">
             <button
@@ -832,7 +856,6 @@ function App() {
         )}
 
         {/* CART */}
-
         {page === "cart" && (
           <section className="content-section">
             <div className="hero-heading">
@@ -894,7 +917,6 @@ function App() {
         )}
 
         {/* ORDERS */}
-
         {page === "orders" && (
           <section className="content-section">
             <div className="hero-heading">
@@ -1044,7 +1066,6 @@ function App() {
         )}
 
         {/* AI ASSISTANT */}
-
         {page === "assistant" && (
           <section className="assistant-section">
             {messages.length === 0 ? (
@@ -1133,7 +1154,6 @@ function App() {
       </main>
 
       {/* RIGHT CART PANEL */}
-
       <aside className="cart-panel">
         <h2>🛒 Your Cart</h2>
 
