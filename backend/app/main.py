@@ -100,6 +100,17 @@ app.include_router(ai_chat.router)
 app.include_router(gps.router)
 
 
+# Root endpoint
+@app.get("/")
+def root():
+    return {
+        "message": "Welcome to Twiggy Genie!",
+        "status": "API is running",
+        "docs": "/docs",
+        "health": "/health"
+    }
+
+
 # Health check
 @app.get("/health")
 def health_check():
