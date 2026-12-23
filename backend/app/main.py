@@ -9,15 +9,16 @@ from sqlalchemy import text
 
 from app.database import Base, engine
 
-# Import all models before create_all
+# Database models
 from app.models.restaurant import Restaurant
 from app.models.dish import Dish
 from app.models.cart import Cart, CartItem
 from app.models.order import Order
+from app.models.order_item import OrderItem
 from app.models.user import User
 from app.models.order_confirmation import OrderConfirmation
 
-# Import API routers
+# API routers
 from app.routers import (
     restaurants,
     dishes,
@@ -29,24 +30,33 @@ from app.routers import (
     eval,
 )
 
-# Import MCP server
+# MCP server
 from app.mcp_server.server import mcp
 
-# Import dataset seeder
+# Dataset seeding
 from seed_dataset import main as seed_dataset_main
 
 
-# Create MCP ASGI application
+# =====================================
+# MCP APPLICATION
+# =====================================
+
 mcp_app = mcp.streamable_http_app()
 
 
-# Create database tables
+# =====================================
+# DATABASE INITIALIZATION
+# =====================================
+
 Base.metadata.create_all(bind=engine)
 
 
-# Database migration
+# =====================================
+# DATABASE MIGRATION
+# =====================================
+
 def migrate_database():
-    with engine.connect() as connection:
+    with engine.begin() as connection:
 
         existing_columns = connection.execute(
             text("PRAGMA table_info(orders)")
@@ -57,6 +67,8 @@ def migrate_database():
         ]
 
         order_columns = {
+            "delivery_boy_name": "VARCHAR(100)",
+            "delivery_boy_phone": "VARCHAR(20)",
             "delivery_partner_user_id": "INTEGER",
             "delivery_latitude": "FLOAT",
             "delivery_longitude": "FLOAT",
@@ -75,22 +87,33 @@ def migrate_database():
                     )
                 )
 
-        connection.commit()
+        connection.execute(
+            text(
+                "UPDATE orders "
+                "SET tracking_mode = 'SIMULATED' "
+                "WHERE tracking_mode IS NULL"
+            )
+        )
 
 
 migrate_database()
 
 
-# Application lifespan
+# =====================================
+# APPLICATION LIFESPAN
+# =====================================
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     print("Checking Twiggy Genie dataset...")
 
-    # Seed 120 restaurants and 3000 dishes if needed
-    seed_dataset_main()
+    try:
+        seed_dataset_main()
+        print("Dataset seeding completed.")
 
-    print("Dataset seeding completed.")
+    except Exception as error:
+        print("Dataset seeding error:", error)
 
     async with mcp.session_manager.run():
 
@@ -102,7 +125,10 @@ async def lifespan(app: FastAPI):
         print("Twiggy Genie API shutting down")
 
 
-# FastAPI application
+# =====================================
+# FASTAPI APPLICATION
+# =====================================
+
 app = FastAPI(
     title="Twiggy Genie API",
     description="AI-powered food ordering platform",
@@ -111,21 +137,33 @@ app = FastAPI(
 )
 
 
-# CORS configuration
+# =====================================
+# CORS CONFIGURATION
+# =====================================
+
 app.add_middleware(
     CORSMiddleware,
+
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "https://twiggy-genie-frontend-s057.onrender.com",
     ],
+
     allow_credentials=True,
+
     allow_methods=["*"],
+
     allow_headers=["*"],
+
+    expose_headers=["Mcp-Session-Id"],
 )
 
 
-# Register API routers
+# =====================================
+# REGISTER API ROUTERS
+# =====================================
+
 app.include_router(restaurants.router)
 app.include_router(dishes.router)
 app.include_router(cart.router)
@@ -136,27 +174,39 @@ app.include_router(gps.router)
 app.include_router(eval.router)
 
 
-# Root endpoint
+# =====================================
+# ROOT ENDPOINT
+# =====================================
+
 @app.get("/")
 def root():
+
     return {
         "message": "Welcome to Twiggy Genie API",
         "status": "running",
     }
 
 
-# Health endpoint
+# =====================================
+# HEALTH CHECK
+# =====================================
+
 @app.get("/health")
 def health_check():
+
     return {
         "status": "healthy",
         "message": "Twiggy Genie API is running",
     }
 
 
-# API information
+# =====================================
+# API INFORMATION
+# =====================================
+
 @app.get("/api")
 def api_info():
+
     return {
         "application": "Twiggy Genie",
         "description": "AI-powered food ordering platform",
@@ -165,11 +215,17 @@ def api_info():
     }
 
 
-# MCP endpoint
+# =====================================
+# MCP ENDPOINT
+# =====================================
+
 app.mount("/mcp", mcp_app)
 
 
-# Frontend static hosting
+# =====================================
+# FRONTEND STATIC FILES
+# =====================================
+
 frontend_dist = os.path.abspath(
     os.path.join(
         os.path.dirname(__file__),
