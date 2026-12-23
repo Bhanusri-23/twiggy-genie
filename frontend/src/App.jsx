@@ -3,40 +3,46 @@ import { useEffect, useState } from "react";
 import "./App.css";
 
 const API = "https://twiggy-genie-api-4ppz.onrender.com";
+
 // FOOD IMAGES
 const FOOD_IMAGES = {
   biryani: [
     "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=900&q=85",
     "https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=900&q=85",
   ],
-
   peanut: [
     "https://images.unsplash.com/photo-1567337710282-00832b415979?auto=format&fit=crop&w=900&q=85",
   ],
-
   paneer: [
     "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=85",
     "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=900&q=85",
   ],
-
   friedRice: [
     "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=900&q=85",
   ],
-
   dosa: [
     "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=900&q=85",
   ],
-
   idli: [
     "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=900&q=85",
   ],
-
   burger: [
     "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85",
   ],
-
   fries: [
     "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=900&q=85",
+  ],
+  dessert: [
+    "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85",
+  ],
+  beverage: [
+    "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=900&q=85",
+  ],
+  noodles: [
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85",
+  ],
+  salad: [
+    "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
   ],
 };
 
@@ -46,47 +52,80 @@ const RESTAURANT_IMAGES = [
   "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1000&auto=format&fit=crop&q=85",
 ];
 
-// SELECT FOOD IMAGE BASED ON DISH NAME
+// SELECT FOOD IMAGE BASED ON DISH NAME AND CATEGORY
 function getDishImages(dish) {
   const name = (dish.name || "").toLowerCase();
+  const category = (dish.category || "").toLowerCase();
 
-  if (name.includes("biryani")) {
-    return FOOD_IMAGES.biryani;
-  }
-
-  if (name.includes("paneer")) {
-    return FOOD_IMAGES.paneer;
-  }
-
-  if (name.includes("peanut")) {
-    return FOOD_IMAGES.peanut;
-  }
-
-  if (name.includes("fried rice")) {
-    return FOOD_IMAGES.friedRice;
-  }
-
-  if (name.includes("dosa")) {
-    return FOOD_IMAGES.dosa;
-  }
-
-  if (name.includes("idli")) {
-    return FOOD_IMAGES.idli;
-  }
-
-  if (name.includes("burger")) {
-    return FOOD_IMAGES.burger;
-  }
-
-  if (name.includes("fries") || name.includes("french fries")) {
-    return FOOD_IMAGES.fries;
-  }
-
+  // Database image has first priority
   if (dish.image_url) {
     return [dish.image_url];
   }
 
-  return [];
+  // Specific dish matching
+  if (name.includes("biryani")) return FOOD_IMAGES.biryani;
+  if (name.includes("paneer")) return FOOD_IMAGES.paneer;
+  if (name.includes("peanut")) return FOOD_IMAGES.peanut;
+
+  if (
+    name.includes("fried rice") ||
+    name.includes("rice")
+  ) {
+    return FOOD_IMAGES.friedRice;
+  }
+
+  if (name.includes("dosa")) return FOOD_IMAGES.dosa;
+  if (name.includes("idli")) return FOOD_IMAGES.idli;
+  if (name.includes("burger")) return FOOD_IMAGES.burger;
+  if (name.includes("fries")) return FOOD_IMAGES.fries;
+
+  if (
+    name.includes("noodles") ||
+    name.includes("chow mein")
+  ) {
+    return FOOD_IMAGES.noodles;
+  }
+
+  if (
+    name.includes("salad") ||
+    name.includes("raita")
+  ) {
+    return FOOD_IMAGES.salad;
+  }
+
+  if (
+    name.includes("gulab") ||
+    name.includes("jamun") ||
+    name.includes("ice cream") ||
+    name.includes("cake") ||
+    name.includes("sweet") ||
+    name.includes("dessert")
+  ) {
+    return FOOD_IMAGES.dessert;
+  }
+
+  if (
+    name.includes("juice") ||
+    name.includes("coffee") ||
+    name.includes("tea") ||
+    name.includes("drink") ||
+    name.includes("lassi")
+  ) {
+    return FOOD_IMAGES.beverage;
+  }
+
+  // Category-based fallback
+  if (category.includes("dessert")) return FOOD_IMAGES.dessert;
+  if (category.includes("beverage")) return FOOD_IMAGES.beverage;
+  if (category.includes("drink")) return FOOD_IMAGES.beverage;
+  if (category.includes("snack")) return FOOD_IMAGES.fries;
+  if (category.includes("breakfast")) return FOOD_IMAGES.dosa;
+  if (category.includes("starter")) return FOOD_IMAGES.paneer;
+  if (category.includes("salad")) return FOOD_IMAGES.salad;
+  if (category.includes("noodle")) return FOOD_IMAGES.noodles;
+
+  // General fallback for dishes without a matching category
+  return FOOD_IMAGES.paneer;
 }
 
 // FOOD IMAGE COMPONENT

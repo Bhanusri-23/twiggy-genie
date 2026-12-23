@@ -14,6 +14,7 @@ from mcp.server.auth.middleware.auth_context import get_access_token
 
 from app.config import SECRET_KEY, ALGORITHM
 from app.database import SessionLocal
+
 from app.models.restaurant import Restaurant
 from app.models.dish import Dish
 from app.models.cart import Cart, CartItem
@@ -28,7 +29,7 @@ from app.models.order_confirmation import OrderConfirmation
 
 MCP_RESOURCE_URL = os.getenv(
     "MCP_RESOURCE_URL",
-    "http://127.0.0.1:8001/mcp"
+    "http://127.0.0.1:8000/mcp"
 )
 
 AUTH_ISSUER_URL = os.getenv(
@@ -40,7 +41,7 @@ MCP_SCOPE = "twiggy:access"
 
 
 # ==================================================
-# JWT AUTHENTICATION
+# JWT TOKEN VERIFICATION
 # ==================================================
 
 class JWTTokenVerifier(TokenVerifier):
@@ -92,6 +93,10 @@ class JWTTokenVerifier(TokenVerifier):
             db.close()
 
 
+# ==================================================
+# AUTHENTICATED USER
+# ==================================================
+
 def get_authenticated_user_id() -> int:
 
     access_token = get_access_token()
@@ -104,33 +109,74 @@ def get_authenticated_user_id() -> int:
 
     try:
         return int(access_token.subject)
+
     except (ValueError, TypeError):
         raise PermissionError("Invalid user identity")
 
 
 # ==================================================
-# MCP SERVER
+# MCP SERVER CONFIGURATION
 # ==================================================
 
 mcp = FastMCP(
     "Twiggy Genie",
+
     instructions=(
-        "AI food ordering assistant. "
-        "Always use exact order IDs supplied by the user. "
+        "AI-powered food ordering assistant. "
+        "Authenticate every tool request. "
+        "Always use the exact order ID supplied by the user. "
         "Never substitute another order ID. "
-        "Never assume that an order is delivered."
+        "Never assume an order is delivered. "
+        "Always preview an order before placing it. "
+        "Never place an order without valid user confirmation."
     ),
+
     token_verifier=JWTTokenVerifier(),
+
     auth=AuthSettings(
         issuer_url=AnyHttpUrl(AUTH_ISSUER_URL),
         resource_server_url=AnyHttpUrl(MCP_RESOURCE_URL),
         required_scopes=[MCP_SCOPE],
         validate_token_resource=True
     ),
-    host="127.0.0.1",
-    port=8001,
-    streamable_http_path="/mcp"
+
+    host="0.0.0.0",
+    port=8000,
+    streamable_http_path="/"
 )
+
+
+# ==================================================
+# HELPER: ALLERGEN CHECK
+# ==================================================
+
+def check_allergens(user, dish):
+
+    user_allergens = {
+        item.strip().lower()
+        for item in (user.allergens or "").split(",")
+        if item.strip()
+    }
+
+    dish_allergens = {
+        item.strip().lower()
+        for item in (dish.allergens or "").split(",")
+        if item.strip()
+    }
+
+    return bool(user_allergens.intersection(dish_allergens))
+
+
+# ==================================================
+# HELPER: DIET CHECK
+# ==================================================
+
+def check_diet(user, dish):
+
+    if user.diet in ["veg", "jain"] and not dish.is_veg:
+        return False
+
+    return True
 
 
 # ==================================================
@@ -141,6 +187,8 @@ mcp = FastMCP(
 def search_restaurants(city: str = "Chennai"):
 
     """Search open restaurants in a city."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
@@ -153,15 +201,15 @@ def search_restaurants(city: str = "Chennai"):
 
         return [
             {
-                "id": r.id,
-                "name": r.name,
-                "city": r.city,
-                "cuisine": r.cuisine,
-                "rating": r.rating,
-                "delivery_time": r.delivery_time,
-                "is_open": r.is_open
+                "id": restaurant.id,
+                "name": restaurant.name,
+                "city": restaurant.city,
+                "cuisine": restaurant.cuisine,
+                "rating": restaurant.rating,
+                "delivery_time": restaurant.delivery_time,
+                "is_open": restaurant.is_open
             }
-            for r in restaurants
+            for restaurant in restaurants
         ]
 
     finally:
@@ -176,6 +224,8 @@ def search_restaurants(city: str = "Chennai"):
 def get_menu(restaurant_id: int):
 
     """Get available dishes from a restaurant."""
+
+    user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
@@ -195,16 +245,16 @@ def get_menu(restaurant_id: int):
 
         return [
             {
-                "id": d.id,
-                "name": d.name,
-                "description": d.description,
-                "price": d.price,
-                "category": d.category,
-                "is_veg": d.is_veg,
-                "allergens": d.allergens,
-                "preparation_time": d.preparation_time
+                "id": dish.id,
+                "name": dish.name,
+                "description": dish.description,
+                "price": dish.price,
+                "category": dish.category,
+                "is_veg": dish.is_veg,
+                "allergens": dish.allergens,
+                "preparation_time": dish.preparation_time
             }
-            for d in dishes
+            for dish in dishes
         ]
 
     finally:
@@ -251,22 +301,10 @@ def add_to_cart(dish_id: int, quantity: int = 1):
         if not restaurant or not restaurant.is_open:
             return {"error": "Restaurant closed"}
 
-        if user.diet in ["veg", "jain"] and not dish.is_veg:
+        if not check_diet(user, dish):
             return {"error": "Diet restriction violated"}
 
-        user_allergens = {
-            a.strip().lower()
-            for a in (user.allergens or "").split(",")
-            if a.strip()
-        }
-
-        dish_allergens = {
-            a.strip().lower()
-            for a in (dish.allergens or "").split(",")
-            if a.strip()
-        }
-
-        if user_allergens.intersection(dish_allergens):
+        if check_allergens(user, dish):
             return {"error": "Allergen restriction violated"}
 
         cart = db.query(Cart).filter(
@@ -274,6 +312,7 @@ def add_to_cart(dish_id: int, quantity: int = 1):
         ).first()
 
         if cart and cart.restaurant_id != dish.restaurant_id:
+
             return {
                 "error": "Cart contains another restaurant's items"
             }
@@ -315,7 +354,8 @@ def add_to_cart(dish_id: int, quantity: int = 1):
         ).all()
 
         cart.total_price = sum(
-            i.price * i.quantity for i in items
+            item.price * item.quantity
+            for item in items
         )
 
         db.commit()
@@ -400,7 +440,7 @@ def view_cart():
 @mcp.tool()
 def preview_order():
 
-    """Preview authenticated user's order."""
+    """Preview order and generate confirmation token."""
 
     user_id = get_authenticated_user_id()
 
@@ -436,12 +476,6 @@ def preview_order():
         if not items:
             return {"error": "Your cart is empty"}
 
-        user_allergens = {
-            a.strip().lower()
-            for a in (user.allergens or "").split(",")
-            if a.strip()
-        }
-
         order_items = []
         total = 0
 
@@ -454,16 +488,10 @@ def preview_order():
             if not dish or not dish.is_available:
                 return {"error": "Dish unavailable"}
 
-            if user.diet in ["veg", "jain"] and not dish.is_veg:
+            if not check_diet(user, dish):
                 return {"error": "Diet restriction violated"}
 
-            dish_allergens = {
-                a.strip().lower()
-                for a in (dish.allergens or "").split(",")
-                if a.strip()
-            }
-
-            if user_allergens.intersection(dish_allergens):
+            if check_allergens(user, dish):
                 return {"error": "Allergen restriction violated"}
 
             subtotal = item.price * item.quantity
@@ -516,7 +544,7 @@ def place_order(
     confirm_large_order: bool = False
 ):
 
-    """Place order after confirmation."""
+    """Place order only after valid confirmation."""
 
     user_id = get_authenticated_user_id()
 
@@ -544,7 +572,10 @@ def place_order(
             return {"error": "Confirmation expired"}
 
         if confirmation.total_price > 2000 and not confirm_large_order:
-            return {"error": "Additional confirmation required"}
+
+            return {
+                "error": "Additional confirmation required"
+            }
 
         cart = db.query(Cart).filter(
             Cart.id == confirmation.cart_id,
@@ -575,12 +606,6 @@ def place_order(
         if not user:
             return {"error": "User not found"}
 
-        user_allergens = {
-            a.strip().lower()
-            for a in (user.allergens or "").split(",")
-            if a.strip()
-        }
-
         total = 0
 
         for item in items:
@@ -592,16 +617,10 @@ def place_order(
             if not dish or not dish.is_available:
                 return {"error": "Dish unavailable"}
 
-            if user.diet in ["veg", "jain"] and not dish.is_veg:
+            if not check_diet(user, dish):
                 return {"error": "Diet restriction violated"}
 
-            dish_allergens = {
-                a.strip().lower()
-                for a in (dish.allergens or "").split(",")
-                if a.strip()
-            }
-
-            if user_allergens.intersection(dish_allergens):
+            if check_allergens(user, dish):
                 return {"error": "Allergen restriction violated"}
 
             total += item.price * item.quantity
@@ -648,16 +667,13 @@ def place_order(
 
 
 # ==================================================
-# 7. TRACK ORDER - EXACT ORDER ID
+# 7. TRACK ORDER
 # ==================================================
 
 @mcp.tool()
 def track_order(order_id: int):
 
-    """
-    Track the exact order ID requested by the authenticated user.
-    Never substitute another order ID.
-    """
+    """Track exact order belonging to authenticated user."""
 
     user_id = get_authenticated_user_id()
 
@@ -707,7 +723,7 @@ def track_order(order_id: int):
 @mcp.tool()
 def cancel_order(order_id: int):
 
-    """Cancel an eligible order belonging to authenticated user."""
+    """Cancel eligible order belonging to authenticated user."""
 
     user_id = get_authenticated_user_id()
 
@@ -764,12 +780,12 @@ def cancel_order(order_id: int):
 
 
 # ==================================================
-# SERVER START
+# STANDALONE SERVER START
 # ==================================================
 
 if __name__ == "__main__":
 
     print("Starting Twiggy Genie MCP Server...")
-    print("MCP URL: http://127.0.0.1:8001/mcp")
+    print(f"MCP URL: {MCP_RESOURCE_URL}")
 
     mcp.run(transport="streamable-http")
