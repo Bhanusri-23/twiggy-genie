@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const API = "https://twiggy-genie-api-4ppz.onrender.com";
-
+const API = "http://127.0.0.1:8000";
 // FOOD IMAGES
 const FOOD_IMAGES = {
   biryani: [

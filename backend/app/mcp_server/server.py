@@ -22,9 +22,9 @@ from app.models.order import Order
 from app.models.order_confirmation import OrderConfirmation
 
 
-# --------------------------------------------------
+# ==================================================
 # CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 MCP_RESOURCE_URL = os.getenv(
     "MCP_RESOURCE_URL",
@@ -39,9 +39,9 @@ AUTH_ISSUER_URL = os.getenv(
 MCP_SCOPE = "twiggy:access"
 
 
-# --------------------------------------------------
+# ==================================================
 # JWT AUTHENTICATION
-# --------------------------------------------------
+# ==================================================
 
 class JWTTokenVerifier(TokenVerifier):
 
@@ -108,13 +108,18 @@ def get_authenticated_user_id() -> int:
         raise PermissionError("Invalid user identity")
 
 
-# --------------------------------------------------
+# ==================================================
 # MCP SERVER
-# --------------------------------------------------
+# ==================================================
 
 mcp = FastMCP(
     "Twiggy Genie",
-    instructions="AI food ordering assistant with 8 authenticated and public MCP tools.",
+    instructions=(
+        "AI food ordering assistant. "
+        "Always use exact order IDs supplied by the user. "
+        "Never substitute another order ID. "
+        "Never assume that an order is delivered."
+    ),
     token_verifier=JWTTokenVerifier(),
     auth=AuthSettings(
         issuer_url=AnyHttpUrl(AUTH_ISSUER_URL),
@@ -128,18 +133,19 @@ mcp = FastMCP(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # 1. SEARCH RESTAURANTS
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def search_restaurants(city: str = "Chennai"):
 
-    """Search restaurants in a city."""
+    """Search open restaurants in a city."""
 
     db = SessionLocal()
 
     try:
+
         restaurants = db.query(Restaurant).filter(
             Restaurant.city.ilike(f"%{city}%"),
             Restaurant.is_open == True
@@ -162,18 +168,19 @@ def search_restaurants(city: str = "Chennai"):
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # 2. GET MENU
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def get_menu(restaurant_id: int):
 
-    """Get restaurant menu."""
+    """Get available dishes from a restaurant."""
 
     db = SessionLocal()
 
     try:
+
         restaurant = db.query(Restaurant).filter(
             Restaurant.id == restaurant_id
         ).first()
@@ -204,20 +211,21 @@ def get_menu(restaurant_id: int):
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # 3. ADD TO CART
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def add_to_cart(dish_id: int, quantity: int = 1):
 
-    """Add a dish to the authenticated user's cart."""
+    """Add a dish to authenticated user's cart."""
 
     user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
     try:
+
         if quantity <= 0:
             return {"error": "Invalid quantity"}
 
@@ -271,6 +279,7 @@ def add_to_cart(dish_id: int, quantity: int = 1):
             }
 
         if not cart:
+
             cart = Cart(
                 user_id=user_id,
                 restaurant_id=dish.restaurant_id,
@@ -289,6 +298,7 @@ def add_to_cart(dish_id: int, quantity: int = 1):
             item.quantity += quantity
 
         else:
+
             item = CartItem(
                 cart_id=cart.id,
                 dish_id=dish_id,
@@ -319,6 +329,7 @@ def add_to_cart(dish_id: int, quantity: int = 1):
         }
 
     except Exception:
+
         db.rollback()
         raise
 
@@ -326,20 +337,21 @@ def add_to_cart(dish_id: int, quantity: int = 1):
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # 4. VIEW CART
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def view_cart():
 
-    """View the authenticated user's cart."""
+    """View authenticated user's cart."""
 
     user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
     try:
+
         cart = db.query(Cart).filter(
             Cart.user_id == user_id
         ).first()
@@ -360,6 +372,7 @@ def view_cart():
             ).first()
 
             if dish:
+
                 result.append({
                     "dish_id": dish.id,
                     "dish_name": dish.name,
@@ -380,20 +393,21 @@ def view_cart():
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # 5. PREVIEW ORDER
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def preview_order():
 
-    """Preview the authenticated user's order."""
+    """Preview authenticated user's order."""
 
     user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
     try:
+
         user = db.query(User).filter(
             User.id == user_id
         ).first()
@@ -470,7 +484,8 @@ def preview_order():
             cart_id=cart.id,
             confirmation_id=confirmation_id,
             total_price=total,
-            expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+            expires_at=datetime.now(timezone.utc)
+            + timedelta(minutes=10),
             is_used=0
         )
 
@@ -491,9 +506,9 @@ def preview_order():
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # 6. PLACE ORDER
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def place_order(
@@ -501,13 +516,14 @@ def place_order(
     confirm_large_order: bool = False
 ):
 
-    """Place an order using the authenticated user's confirmation."""
+    """Place order after confirmation."""
 
     user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
     try:
+
         confirmation = db.query(OrderConfirmation).filter(
             OrderConfirmation.confirmation_id == confirmation_id,
             OrderConfirmation.user_id == user_id
@@ -623,6 +639,7 @@ def place_order(
         }
 
     except Exception:
+
         db.rollback()
         raise
 
@@ -630,28 +647,35 @@ def place_order(
         db.close()
 
 
-# --------------------------------------------------
-# 7. TRACK ORDER
-# --------------------------------------------------
+# ==================================================
+# 7. TRACK ORDER - EXACT ORDER ID
+# ==================================================
 
 @mcp.tool()
 def track_order(order_id: int):
 
-    """Track the authenticated user's order."""
+    """
+    Track the exact order ID requested by the authenticated user.
+    Never substitute another order ID.
+    """
 
     user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
     try:
+
         order = db.query(Order).filter(
             Order.id == order_id,
             Order.user_id == user_id
         ).first()
 
         if not order:
+
             return {
-                "error": "Order not found for this user"
+                "success": False,
+                "error": f"Order #{order_id} not found for this user.",
+                "requested_order_id": order_id
             }
 
         restaurant = db.query(Restaurant).filter(
@@ -659,49 +683,62 @@ def track_order(order_id: int):
         ).first()
 
         return {
+            "success": True,
             "message": "Order tracking successful",
+            "requested_order_id": order_id,
             "order_id": order.id,
-            "restaurant": restaurant.name if restaurant else "Unknown",
+            "restaurant": (
+                restaurant.name if restaurant else "Unknown"
+            ),
             "total_price": order.total_price,
-            "status": order.status
+            "status": order.status,
+            "tracking_mode": "SIMULATED",
+            "delivery_partner": "Not assigned"
         }
 
     finally:
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # 8. CANCEL ORDER
-# --------------------------------------------------
+# ==================================================
 
 @mcp.tool()
 def cancel_order(order_id: int):
 
-    """Cancel an eligible order belonging to the authenticated user."""
+    """Cancel an eligible order belonging to authenticated user."""
 
     user_id = get_authenticated_user_id()
 
     db = SessionLocal()
 
     try:
+
         order = db.query(Order).filter(
             Order.id == order_id,
             Order.user_id == user_id
         ).first()
 
         if not order:
+
             return {
                 "error": "Order not found for this user"
             }
 
         if order.status == "CANCELLED":
+
             return {
                 "message": "Order already cancelled",
                 "order_id": order.id,
                 "status": order.status
             }
 
-        if order.status in ["OUT_FOR_DELIVERY", "DELIVERED"]:
+        if order.status in [
+            "OUT_FOR_DELIVERY",
+            "DELIVERED"
+        ]:
+
             return {
                 "error": "Order cannot be cancelled at this stage"
             }
@@ -718,6 +755,7 @@ def cancel_order(order_id: int):
         }
 
     except Exception:
+
         db.rollback()
         raise
 
@@ -725,9 +763,9 @@ def cancel_order(order_id: int):
         db.close()
 
 
-# --------------------------------------------------
+# ==================================================
 # SERVER START
-# --------------------------------------------------
+# ==================================================
 
 if __name__ == "__main__":
 
